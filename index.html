@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arbeitstool</title>
+<meta name="claude:search" content="Mobile Fristen- und Wiedervorlagen-App. Man trägt Fristen und Wiedervorlagen mit Aktenzeichen, Datum und Notiz ein, sieht sie nach Überfällig, Heute, Woche und Später gruppiert und hakt sie ab. Dunkles, handyoptimiertes Layout; Daten bleiben lokal im Browser.">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mu:#94a3b8;--fr:#f87171;--wv:#38bdf8;--ok:#4ade80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 90px}
+header{padding:16px;display:flex;justify-content:space-between;align-items:center}h1{font-size:20px;margin:0}
+.tabs{display:flex;gap:8px;padding:0 16px 8px;overflow-x:auto}.tabs button{background:var(--card);color:var(--tx);border:0;border-radius:20px;padding:8px 14px;white-space:nowrap}.tabs .on{background:var(--wv);color:#0f172a}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:var(--tx);font:inherit}
+h2{font-size:13px;text-transform:uppercase;color:var(--mu);margin:18px 16px 6px}
+.it{background:var(--card);margin:6px 16px;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start;border-left:5px solid var(--wv)}
+.it.frist{border-color:var(--fr)}.it.done{opacity:.5}.it.done b{text-decoration:line-through}
+.it .m{flex:1;min-width:0}.s{color:var(--mu);font-size:13px}.late{color:var(--fr)}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--mu);background:none;color:var(--ok);flex:none;font-size:16px}
+.it button.x{background:none;border:0;color:var(--mu);font-size:13px;padding:4px 0}
+#fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--wv);color:#0f172a;font-size:32px}
+dialog{background:var(--card);color:var(--tx);border:0;border-radius:16px;width:92%;max-width:420px}dialog::backdrop{background:#000a}
+.row{display:flex;gap:8px}.row>*{flex:1}.pri{background:var(--wv);color:#0f172a;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:600}.sec{background:#334155;color:var(--tx);border:0;border-radius:10px;padding:12px;font:inherit}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 16px}.cal div{text-align:center;padding:8px 0;border-radius:8px;font-size:14px;background:var(--card)}.cal .h{background:none;color:var(--mu);font-size:12px}.cal .t{outline:2px solid var(--wv)}.cal .sel{background:#334155}.cal .o{background:none}.dot{display:block;height:5px;margin-top:2px;font-size:0;line-height:0}.dot i{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 1px}.mh{display:flex;justify-content:space-between;align-items:center;margin:8px 16px}.empty{text-align:center;color:var(--mu);margin:40px 16px}
+</style></head><body>
+<header><h1>Arbeitstool</h1><div class="row" style="flex:none"><button class="sec" id="bell">🔔</button><button class="sec" id="dat">⋯ Daten</button></div></header>
+<div class="tabs" id="tabs"></div><main id="list"></main>
+<button id="fab" aria-label="Neu">+</button>
+<dialog id="dlg"><form id="f">
+<h3 id="dt" style="margin-top:0">Neuer Eintrag</h3>
+<select id="typ"><option value="frist">Frist (hart)</option><option value="wv">Wiedervorlage</option></select>
+<input id="ti" placeholder="Titel / Kürzel" required>
+<input id="az" placeholder="Aktenzeichen (optional)">
+<input id="da" type="date" required>
+<div class="row"><select id="rem"><option value="std">Erinnerung: Standard</option><option value="14,7,3,1,0">14/7/3/1 Tage + am Tag</option><option value="1,0">1 Tag + am Tag</option><option value="0">Nur am Tag</option><option value="none">Keine</option></select>
+<select id="rep"><option value="">Einmalig</option><option value="w">Wöchentlich</option><option value="m">Monatlich</option><option value="y">Jährlich</option></select></div>
+<textarea id="no" rows="3" placeholder="Notiz (keine vertraulichen Klartextdaten)"></textarea>
+<div class="row"><button type="button" class="sec" id="cx">Abbrechen</button><button class="pri">Speichern</button></div>
+</form></dialog>
+<dialog id="dd"><h3 style="margin-top:0">Daten &amp; Erinnerungen</h3>
+<p class="s">Erinnerungszeit: <input id="tm" type="time" style="width:auto"></p>
+<button class="pri" id="ics" style="width:100%;margin:4px 0">📅 In iPhone-Kalender übernehmen (.ics)</button>
+<p class="s" style="margin-top:0">Der Kalender löst die Erinnerungen zuverlässig selbst aus, auch bei geschlossener App. Datei öffnen &rarr; „Alle hinzufügen“. Neu exportieren, wenn sich etwas ändert.</p>
+<button class="sec" id="exp" style="width:100%;margin:4px 0">⬆ Sicherung in Dateien/Drive/OneDrive</button>
+<label class="sec" style="display:block;text-align:center;padding:12px;border-radius:10px;margin:4px 0">⬇ Sicherung einlesen &amp; abgleichen<input id="imp" type="file" accept=".json,application/json" hidden></label>
+<p class="s" id="msg"></p><button class="sec" id="dc" style="width:100%">Schließen</button></dialog>
+<script>
+const K='arbeitstool-v1';let items=[],tab='offen',edit=null;
+let cfg={time:'08:00'},cm=new Date(),csel=null;
+try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
+items=items.filter(Boolean);const live=()=>items.filter(i=>!i.del);
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(items));localStorage.setItem(K+'c',JSON.stringify(cfg))}catch(e){}};const touch=i=>{i.mod=Date.now()};
+const $=i=>document.getElementById(i);
+const iso=d=>{const z=new Date(d);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
+const today=()=>iso(new Date());
+const diff=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const fmt=d=>{const n=diff(d),s=new Date(d+'T00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+ return s+(n<0?` · ${-n} Tg. überfällig`:n==0?' · heute':n==1?' · morgen':` · in ${n} Tg.`)};
+const groups=[['Überfällig',i=>diff(i.date)<0],['Heute',i=>diff(i.date)==0],['Diese Woche',i=>diff(i.date)>0&&diff(i.date)<=7],['Später',i=>diff(i.date)>7]];
+function render(){
+ $('tabs').innerHTML=[['offen','Offen'],['kal','Kalender'],['frist','Fristen'],['wv','Wiedervorlagen'],['erl','Erledigt']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-t="${k}">${l}</button>`).join('');
+ if(tab=='kal')return renderCal();
+ const vis=live().filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>a.date.localeCompare(b.date));
+ let h='';
+ if(tab=='erl')h=vis.reverse().map(card).join('');
+ else groups.forEach(([n,f])=>{const g=vis.filter(f);if(g.length)h+=`<h2>${n} (${g.length})</h2>`+g.map(card).join('')});
+ $('list').innerHTML=h||'<p class="empty">Keine Einträge. Mit + anlegen.</p>';
+}
+function renderCal(){const y=cm.getFullYear(),m=cm.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ const open=live().filter(i=>!i.done);let h=`<div class="mh"><button class="sec" data-m="-1">‹</button><b>${first.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="sec" data-m="1">›</button></div><div class="cal">`+['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="o"></div>'.repeat(off);
+ for(let d=1;d<=n;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),it=open.filter(i=>i.date==k);
+  h+=`<div data-d="${k}" class="${k==today()?'t':''} ${k==csel?'sel':''}">${d}<span class="dot">${[...new Set(it.map(i=>i.type))].map(t=>`<i style="background:var(--${t=='frist'?'fr':'wv'})"></i>`).join('')}</span></div>`}
+ h+='</div>';if(csel){const it=live().filter(i=>i.date==csel).sort((a,b)=>a.done-b.done);h+=`<h2>${csel.split('-').reverse().join('.')}</h2>`+(it.map(card).join('')||'<p class="empty">Nichts an diesem Tag.</p>')}
+ $('list').innerHTML=h}
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function card(i){return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}">${i.done?'✓':''}</button><div class="m" data-e="${i.id}"><b>${esc(i.title)}</b> <span class="s">${i.type=='frist'?'Frist':'WV'}</span><div class="s ${diff(i.date)<0&&!i.done?'late':''}">${fmt(i.date)}</div>${i.az?`<div class="s">${esc(i.az)}</div>`:''}${i.note?`<div class="s">${esc(i.note)}</div>`:''}</div>${i.done?'':`<button class="x" data-s="${i.id}">Schlummern +1 Tag</button>`}</div>`}
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('list').onclick=e=>{const t=e.target;if(t.dataset.m){cm.setMonth(cm.getMonth()+ +t.dataset.m);return render()}if(t.dataset.d){csel=t.dataset.d;return render()}
+ const c=t.dataset.c,s=t.dataset.s,ed=t.closest('[data-e]');
+ if(c){const i=items.find(x=>x.id==c);i.done=!i.done;i.doneAt=i.done?Date.now():null;touch(i);if(i.done&&i.rep){const d=new Date(i.date+'T00:00');i.rep=='w'?d.setDate(d.getDate()+7):i.rep=='m'?d.setMonth(d.getMonth()+1):d.setFullYear(d.getFullYear()+1);items.push({...i,id:Date.now()+'',date:iso(d),done:false,doneAt:null,notified:null,mod:Date.now()})}save();render()}
+ else if(s){const i=items.find(x=>x.id==s),d=new Date(i.date+'T00:00');d.setDate(d.getDate()+1);i.date=iso(d);i.notified=null;touch(i);save();render()}
+ else if(ed)open(items.find(x=>x.id==ed.dataset.e))};
+function open(i){edit=i||null;$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('rem').value=i?i.rem||'std':'std';$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
+$('fab').onclick=()=>open();
+$('cx').onclick=()=>{if(edit&&confirm('Eintrag löschen?'))edit.del=true,touch(edit),save(),render();$('dlg').close()};
+$('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,rem:$('rem').value,rep:$('rep').value,note:$('no').value.trim()};
+ if(edit){Object.assign(edit,v,{notified:null});touch(edit)}else items.push({id:Date.now()+'',done:false,created:Date.now(),mod:Date.now(),...v});
+ save();render();$('dlg').close()};
+$('dat').onclick=()=>{$('tm').value=cfg.time;$('msg').textContent='';$('dd').showModal()};$('dc').onclick=()=>$('dd').close();
+$('tm').onchange=()=>{cfg.time=$('tm').value||'08:00';save()};
+async function giveFile(name,type,text){const f=new File([text],name,{type});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'Geteilt.'}}catch(e){if(e.name=='AbortError')return ''}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();return 'Datei erzeugt.'}
+$('exp').onclick=async()=>{$('msg').textContent=await giveFile('fristen-sicherung.json','application/json',JSON.stringify({v:1,items,cfg}))};
+$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),by=Object.fromEntries(items.map(i=>[i.id,i]));let n=0;
+ (d.items||[]).forEach(r=>{const l=by[r.id];if(!l){items.push(r);n++}else if((r.mod||0)>(l.mod||0)){Object.assign(l,r);n++}});save();render();$('msg').textContent=n+' Einträge übernommen/aktualisiert.'}catch(x){$('msg').textContent='Datei nicht lesbar.'}e.target.value=''};
+const trg=(n,h,m)=>{const t=h*60+m-n*1440;return (t<0?'-':'')+'PT'+Math.abs(t)+'M'};const ical=d=>d.replace(/-/g,'');const ie=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
+$('ics').onclick=async()=>{const [hh,mm]=cfg.time.split(':'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fristen//DE'];
+ live().filter(i=>!i.done).forEach(i=>{const rr=i.rep?{w:'WEEKLY',m:'MONTHLY',y:'YEARLY'}[i.rep]:'';
+  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+ical(i.date),'SUMMARY:'+ie((i.type=='frist'?'FRIST: ':'WV: ')+i.title+(i.az?' ('+i.az+')':'')),i.note?'DESCRIPTION:'+ie(i.note):'X-NOTE:-');
+  if(rr)L.push('RRULE:FREQ='+rr);
+  remDays(i).forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(i.title),'TRIGGER:'+trg(n,+hh,+mm),'END:VALARM'));
+  L.push('END:VEVENT')});L.push('END:VCALENDAR');
+ $('msg').textContent=await giveFile('fristen.ics','text/calendar',L.join('\r\n'))};
+// Erinnerungen: beim Öffnen/solange App offen. Frist: 7T,1T,0T vorher; WV: am Tag.
+async function notify(t,b){try{const r=await navigator.serviceWorker.getRegistration();r?r.showNotification(t,{body:b,icon:'icon.svg'}):new Notification(t,{body:b})}catch(e){}}
+const remDays=i=>i.rem=='none'?[]:(i.rem&&i.rem!='std'?i.rem.split(',').map(Number):(i.type=='frist'?[7,1,0]:[0]));
+function check(){if(!('Notification' in window)||Notification.permission!='granted')return;
+ const nowt=new Date().toTimeString().slice(0,5);if(nowt<cfg.time)return;
+ live().forEach(i=>{if(i.done)return;const n=diff(i.date),key=today()+':'+n,days=remDays(i);
+  const due=n<0?days.length>0:days.includes(n);
+  if(due&&i.notified!=key){i.notified=key;notify((n<0?'ÜBERFÄLLIG: ':n==0?'Heute: ':`In ${n} Tg.: `)+i.title,(i.type=='frist'?'Frist':'Wiedervorlage')+(i.az?' · '+i.az:''))}});save()}
+$('bell').onclick=async()=>{if(!('Notification' in window))return alert('Nicht unterstützt. Auf dem iPhone zuerst „Zum Home-Bildschirm“.');
+ const p=await Notification.requestPermission();$('bell').textContent=p=='granted'?'🔔 An':'🔕 Aus';check()};
+if('Notification' in window&&Notification.permission=='granted')$('bell').textContent='🔔 An';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();check()}});
+setInterval(check,6e4);render();check();
+</script></body></html>
