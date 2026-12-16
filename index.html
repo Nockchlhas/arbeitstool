@@ -52,6 +52,7 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <input id="ti" placeholder="Titel / Kürzel" required>
 <input id="az" placeholder="Aktenzeichen (optional)">
 <label class="fl" for="da">Datum</label><input id="da" type="date" required>
+<label class="fl" for="tmode">Uhrzeit</label><div class="row"><select id="tmode"><option value="">Keine Uhrzeit</option><option value="DS">DS (Dienstschluss)</option><option value="t">Bestimmte Uhrzeit</option></select><input id="tv" type="time" hidden></div>
 <div class="row"><select id="rem"><option value="std">Erinnerung: Standard</option><option value="14,7,3,1,0">14/7/3/1 Tage + am Tag</option><option value="1,0">1 Tag + am Tag</option><option value="0">Nur am Tag</option><option value="none">Keine</option></select>
 <select id="rep"><option value="">Einmalig</option><option value="w">Wöchentlich</option><option value="m">Monatlich</option><option value="y">Jährlich</option></select></div>
 <label class="fl" for="who">Bearbeiter</label><select id="who"></select>
@@ -60,6 +61,7 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 </form></div></div>
 <div class="sheet" id="dd" hidden><div class="sc"><h3>Daten &amp; Erinnerungen</h3>
 <p class="s">Erinnerungszeit: <input id="tm" type="time" style="width:auto"></p>
+<p class="s">Dienstschluss (DS): <input id="ds" type="time" style="width:auto"></p>
 <button class="pri" id="ics" style="width:100%;margin:4px 0">📅 In iPhone-Kalender übernehmen (.ics)</button>
 <p class="s" style="margin-top:0">Der Kalender löst die Erinnerungen zuverlässig selbst aus, auch bei geschlossener App. Datei öffnen &rarr; „Alle hinzufügen“. Neu exportieren, wenn sich etwas ändert.</p>
 <button class="sec" id="pbtn" style="width:100%;margin:4px 0">👥 Bearbeiter &amp; Teams verwalten</button>
@@ -73,22 +75,25 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <script>
 HTMLElement.prototype.showModal=function(){this.hidden=false;document.body.style.overflow='hidden'};HTMLElement.prototype.close=function(){this.hidden=true;document.body.style.overflow=''};
 document.querySelectorAll('.sheet').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.close()}));
-const K='arbeitstool-v1';const VERSION='1.3.0',VDATE='16.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
+const K='arbeitstool-v1';const VERSION='1.4.0',VDATE='16.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
 let cfg={time:'08:00',people:[],teams:[]},flt='',cm=new Date(),csel=null;
 try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
-items=items.filter(Boolean);cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);
+items=items.filter(Boolean);cfg.ds=cfg.ds||'17:00';cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(items));localStorage.setItem(K+'c',JSON.stringify(cfg))}catch(e){}};const touch=i=>{i.mod=Date.now()};
 const $=i=>document.getElementById(i);
 const iso=d=>{const z=new Date(d);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
 const today=()=>iso(new Date());
 const diff=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const effT=i=>i.time=='DS'?cfg.ds:(i.time||'');
+const fmtI=i=>fmt(i.date)+(i.time=='DS'?' · DS ('+cfg.ds+')':i.time?' · '+i.time+' Uhr':'');
+const isLate=i=>!i.done&&(diff(i.date)<0||(diff(i.date)==0&&effT(i)&&effT(i)<new Date().toTimeString().slice(0,5)));
 const fmt=d=>{const n=diff(d),s=new Date(d+'T00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
  return s+(n<0?` · ${-n} Tg. überfällig`:n==0?' · heute':n==1?' · morgen':` · in ${n} Tg.`)};
 const groups=[['Überfällig',i=>diff(i.date)<0],['Heute',i=>diff(i.date)==0],['Diese Woche',i=>diff(i.date)>0&&diff(i.date)<=7],['Später',i=>diff(i.date)>7]];
 function render(){drawFilter();
  $('tabs').innerHTML=[['offen','Offen'],['kal','Kalender'],['frist','Fristen'],['wv','Wiedervorlagen'],['erl','Erledigt']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-t="${k}">${l}</button>`).join('');
  if(tab=='kal')return renderCal();
- const vis=live().filter(match).filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>a.date.localeCompare(b.date));
+ const vis=live().filter(match).filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>(a.date+(effT(a)||'99:99')).localeCompare(b.date+(effT(b)||'99:99')));
  let h='';
  if(tab=='erl')h=vis.reverse().map(card).join('');
  else groups.forEach(([n,f])=>{const g=vis.filter(f);if(g.length)h+=`<h2>${n} (${g.length})</h2>`+g.map(card).join('')});
@@ -107,20 +112,21 @@ const whoOpts=(v,all)=>(all?'<option value="">Alle Bearbeiter</option><option va
 function drawFilter(){$('fl').innerHTML=cfg.people.length||cfg.teams.length?`<select id="flt">${whoOpts(flt,true)}</select>`:'';if($('flt'))$('flt').value=flt}
 document.addEventListener('change',e=>{if(e.target.id=='flt'){flt=e.target.value;render()}});
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function card(i){const n=diff(i.date),cl=i.done?'':n<0?'late':n==0?'today':'';return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}" aria-label="Erledigt">${i.done?'✓':''}</button><div class="m"><div class="tt">${esc(i.title)}</div><div class="meta"><span class="bd">${i.type=='frist'?'Frist':'Wiedervorlage'}</span><span class="due ${cl}">${fmt(i.date)}</span></div>${i.az?`<div class="s">📁 ${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${i.note?`<div class="s">📝 ${esc(i.note)}</div>`:''}<div class="act"><button data-e="${i.id}">✎ Bearbeiten</button>${i.done?'':`<button data-s="${i.id}">Schlummern +1 Tag</button>`}</div></div></div>`}
+function card(i){const n=diff(i.date),cl=i.done?'':isLate(i)?'late':n==0?'today':'';return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}" aria-label="Erledigt">${i.done?'✓':''}</button><div class="m"><div class="tt">${esc(i.title)}</div><div class="meta"><span class="bd">${i.type=='frist'?'Frist':'Wiedervorlage'}</span><span class="due ${cl}">${fmtI(i)}</span></div>${i.az?`<div class="s">📁 ${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${i.note?`<div class="s">📝 ${esc(i.note)}</div>`:''}<div class="act"><button data-e="${i.id}">✎ Bearbeiten</button>${i.done?'':`<button data-s="${i.id}">Schlummern +1 Tag</button>`}</div></div></div>`}
 $('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
 $('list').onclick=e=>{const t=e.target;if(t.dataset.m){cm.setMonth(cm.getMonth()+ +t.dataset.m);return render()}if(t.dataset.d){csel=t.dataset.d;return render()}
  const c=t.dataset.c,s=t.dataset.s,ed=t.closest('button[data-e]');
  if(c){const i=items.find(x=>x.id==c);i.done=!i.done;i.doneAt=i.done?Date.now():null;touch(i);if(i.done&&i.rep){const d=new Date(i.date+'T00:00');i.rep=='w'?d.setDate(d.getDate()+7):i.rep=='m'?d.setMonth(d.getMonth()+1):d.setFullYear(d.getFullYear()+1);items.push({...i,id:Date.now()+'',date:iso(d),done:false,doneAt:null,notified:null,mod:Date.now()})}save();render()}
  else if(s){const i=items.find(x=>x.id==s),d=new Date(i.date+'T00:00');d.setDate(d.getDate()+1);i.date=iso(d);i.notified=null;touch(i);save();render()}
  else if(ed)open(items.find(x=>x.id==ed.dataset.e))};
-function open(i){edit=i||null;$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('rem').value=i?i.rem||'std':'std';$('who').innerHTML=whoOpts(i?i.who:(flt&&flt!='none'?flt:''));$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
+function open(i){edit=i||null;$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('tmode').value=i&&i.time?(i.time=='DS'?'DS':'t'):'';$('tv').value=i&&i.time&&i.time!='DS'?i.time:'';$('tv').hidden=$('tmode').value!='t';$('rem').value=i?i.rem||'std':'std';$('who').innerHTML=whoOpts(i?i.who:(flt&&flt!='none'?flt:''));$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
 $('fab').onclick=()=>open();
 $('cx').onclick=()=>{if(edit&&confirm('Eintrag löschen?'))edit.del=true,touch(edit),save(),render();$('dlg').close()};
-$('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,rem:$('rem').value,who:$('who').value,rep:$('rep').value,note:$('no').value.trim()};
+$('tmode').onchange=()=>{$('tv').hidden=$('tmode').value!='t';if(!$('tv').hidden&&!$('tv').value)$('tv').value='12:00'};
+$('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,time:$('tmode').value=='DS'?'DS':$('tmode').value=='t'?($('tv').value||''):'',rem:$('rem').value,who:$('who').value,rep:$('rep').value,note:$('no').value.trim()};
  if(edit){Object.assign(edit,v,{notified:null});touch(edit)}else items.push({id:Date.now()+'',done:false,created:Date.now(),mod:Date.now(),...v});
  save();render();$('dlg').close()};
-$('dat').onclick=()=>{$('vinfo').textContent='Version '+VERSION+' vom '+VDATE;$('tm').value=cfg.time;$('msg').textContent='';$('dd').showModal()};function drawP(){$('pl').innerHTML=cfg.people.map((p,k)=>`<div class="row" style="align-items:center;margin:4px 0"><span>👤 ${esc(p)}</span><button class="sec" data-dp="${k}" style="flex:none">✕</button></div>`).join('')||'<p class="s">Noch keine Personen.</p>';
+$('dat').onclick=()=>{$('vinfo').textContent='Version '+VERSION+' vom '+VDATE;$('tm').value=cfg.time;$('ds').value=cfg.ds;$('msg').textContent='';$('dd').showModal()};function drawP(){$('pl').innerHTML=cfg.people.map((p,k)=>`<div class="row" style="align-items:center;margin:4px 0"><span>👤 ${esc(p)}</span><button class="sec" data-dp="${k}" style="flex:none">✕</button></div>`).join('')||'<p class="s">Noch keine Personen.</p>';
  $('tl').innerHTML=cfg.teams.map(t=>`<div style="background:#0f172a;border-radius:10px;padding:8px;margin:6px 0"><div class="row" style="align-items:center"><b>👥 ${esc(t.name)}</b><button class="sec" data-dt="${t.id}" style="flex:none">✕</button></div>${cfg.people.map(p=>`<label class="s" style="display:inline-block;margin:4px 10px 0 0"><input type="checkbox" style="width:auto;margin:0 4px 0 0" data-tm="${t.id}" value="${esc(p)}" ${t.members.includes(p)?'checked':''}>${esc(p)}</label>`).join('')||'<span class="s">Erst Personen anlegen.</span>'}</div>`).join('')||'<p class="s">Noch keine Teams.</p>'}
 $('pbtn').onclick=()=>{drawP();$('dd').close();$('pd').showModal()};$('pc').onclick=()=>{$('pd').close();render()};
 $('pa').onclick=()=>{const n=$('pn').value.trim();if(n&&!cfg.people.includes(n)){cfg.people.push(n);save()}$('pn').value='';drawP()};
@@ -129,6 +135,7 @@ $('pd').addEventListener('click',e=>{const d=e.target.dataset;if(d.dp!==undefine
  if(d.dt){if(confirm('Team löschen?')){cfg.teams=cfg.teams.filter(t=>t.id!=d.dt);items.forEach(i=>{if(i.who=='t:'+d.dt){i.who='';touch(i)}});save();drawP()}}});
 $('pd').addEventListener('change',e=>{const d=e.target.dataset;if(d.tm){const t=team(d.tm);t.members=e.target.checked?[...t.members,e.target.value]:t.members.filter(m=>m!=e.target.value);save()}});
 $('dc').onclick=()=>$('dd').close();
+$('ds').onchange=()=>{cfg.ds=$('ds').value||'17:00';save();render()};
 $('tm').onchange=()=>{cfg.time=$('tm').value||'08:00';save()};
 async function giveFile(name,type,text){const f=new File([text],name,{type});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'Geteilt.'}}catch(e){if(e.name=='AbortError')return ''}
@@ -136,22 +143,24 @@ async function giveFile(name,type,text){const f=new File([text],name,{type});
 $('exp').onclick=async()=>{$('msg').textContent=await giveFile('fristen-sicherung.json','application/json',JSON.stringify({v:1,items,cfg}))};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),by=Object.fromEntries(items.map(i=>[i.id,i]));let n=0;
  (d.items||[]).forEach(r=>{const l=by[r.id];if(!l){items.push(r);n++}else if((r.mod||0)>(l.mod||0)){Object.assign(l,r);n++}});((d.cfg&&d.cfg.people)||[]).forEach(p=>{if(!cfg.people.includes(p))cfg.people.push(p)});((d.cfg&&d.cfg.teams)||[]).forEach(t=>{const l=team(t.id);if(!l)cfg.teams.push(t);else t.members.forEach(m=>{if(!l.members.includes(m))l.members.push(m)})});save();render();$('msg').textContent=n+' Einträge übernommen/aktualisiert.'}catch(x){$('msg').textContent='Datei nicht lesbar.'}e.target.value=''};
+const tTrg=(n,t,h,m)=>{const [th,tm]=t.split(':').map(Number);const st=th*60+tm;let off=n>0?-(n*1440+(st-(h*60+m))):-Math.min(60,st);return (off<0?'-':'')+'PT'+Math.abs(off)+'M'};
 const trg=(n,h,m)=>{const t=h*60+m-n*1440;return (t<0?'-':'')+'PT'+Math.abs(t)+'M'};const ical=d=>d.replace(/-/g,'');const ie=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
 $('ics').onclick=async()=>{const [hh,mm]=cfg.time.split(':'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fristen//DE'];
  live().filter(i=>!i.done).forEach(i=>{const rr=i.rep?{w:'WEEKLY',m:'MONTHLY',y:'YEARLY'}[i.rep]:'';
-  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+ical(i.date),'SUMMARY:'+ie((i.type=='frist'?'FRIST: ':'WV: ')+i.title+(i.az?' ('+i.az+')':'')),(i.note||whoLbl(i))?'DESCRIPTION:'+ie([whoLbl(i)&&'Bearbeiter: '+whoLbl(i).slice(2),i.note].filter(Boolean).join(' – ')):'X-NOTE:-');
+  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),...(effT(i)?['DTSTART:'+ical(i.date)+'T'+effT(i).replace(':','')+'00','DURATION:PT15M']:['DTSTART;VALUE=DATE:'+ical(i.date)]),'SUMMARY:'+ie((i.type=='frist'?'FRIST: ':'WV: ')+i.title+(i.az?' ('+i.az+')':'')),(i.note||whoLbl(i))?'DESCRIPTION:'+ie([whoLbl(i)&&'Bearbeiter: '+whoLbl(i).slice(2),i.note].filter(Boolean).join(' – ')):'X-NOTE:-');
   if(rr)L.push('RRULE:FREQ='+rr);
-  remDays(i).forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(i.title),'TRIGGER:'+trg(n,+hh,+mm),'END:VALARM'));
+  remDays(i).forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(i.title),'TRIGGER:'+(effT(i)?tTrg(n,effT(i),+hh,+mm):trg(n,+hh,+mm)),'END:VALARM'));
   L.push('END:VEVENT')});L.push('END:VCALENDAR');
  $('msg').textContent=await giveFile('fristen.ics','text/calendar',L.join('\r\n'))};
 // Erinnerungen: beim Öffnen/solange App offen. Frist: 7T,1T,0T vorher; WV: am Tag.
 async function notify(t,b){try{const r=await navigator.serviceWorker.getRegistration();r?r.showNotification(t,{body:b,icon:'icon.svg'}):new Notification(t,{body:b})}catch(e){}}
 const remDays=i=>i.rem=='none'?[]:(i.rem&&i.rem!='std'?i.rem.split(',').map(Number):(i.type=='frist'?[7,1,0]:[0]));
 function check(){if(!('Notification' in window)||Notification.permission!='granted')return;
- const nowt=new Date().toTimeString().slice(0,5);if(nowt<cfg.time)return;
- live().forEach(i=>{if(i.done)return;const n=diff(i.date),key=today()+':'+n,days=remDays(i);
+ const nowt=new Date().toTimeString().slice(0,5),hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+ live().forEach(i=>{if(i.done)return;const n=diff(i.date),key=today()+':'+n,days=remDays(i),et=effT(i);
+  let gate=cfg.time;if(n==0&&et){const [a,b]=et.split(':').map(Number);const e=a*60+b-60;if(e>=0&&hm(e)<gate)gate=hm(e)}if(nowt<gate)return;
   const due=n<0?days.length>0:days.includes(n);
-  if(due&&i.notified!=key){i.notified=key;notify((n<0?'ÜBERFÄLLIG: ':n==0?'Heute: ':`In ${n} Tg.: `)+i.title,(i.type=='frist'?'Frist':'Wiedervorlage')+(i.az?' · '+i.az:''))}});save()}
+  if(due&&i.notified!=key){i.notified=key;notify((n<0?'ÜBERFÄLLIG: ':n==0?'Heute'+(et?' '+et+' Uhr':'')+': ':`In ${n} Tg.: `)+i.title,(i.type=='frist'?'Frist':'Wiedervorlage')+(i.az?' · '+i.az:''))}});save()}
 $('bell').onclick=async()=>{if(!('Notification' in window))return alert('Nicht unterstützt. Auf dem iPhone zuerst „Zum Home-Bildschirm“.');
  const p=await Notification.requestPermission();$('bell').textContent=p=='granted'?'🔔 An':'🔕 Aus';check()};
 if('Notification' in window&&Notification.permission=='granted')$('bell').textContent='🔔 An';
