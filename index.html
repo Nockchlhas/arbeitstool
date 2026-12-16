@@ -21,7 +21,7 @@ dialog{background:var(--card);color:var(--tx);border:0;border-radius:16px;width:
 .row{display:flex;gap:8px}.row>*{flex:1}.pri{background:var(--wv);color:#0f172a;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:600}.sec{background:#334155;color:var(--tx);border:0;border-radius:10px;padding:12px;font:inherit}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 16px}.cal div{text-align:center;padding:8px 0;border-radius:8px;font-size:14px;background:var(--card)}.cal .h{background:none;color:var(--mu);font-size:12px}.cal .t{outline:2px solid var(--wv)}.cal .sel{background:#334155}.cal .o{background:none}.dot{display:block;height:5px;margin-top:2px;font-size:0;line-height:0}.dot i{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 1px}.mh{display:flex;justify-content:space-between;align-items:center;margin:8px 16px}.empty{text-align:center;color:var(--mu);margin:40px 16px}
 </style></head><body>
-<header><h1>Arbeitstool</h1><div class="row" style="flex:none"><button class="sec" id="bell">🔔</button><button class="sec" id="dat">⋯ Daten</button></div></header>
+<header><h1>Arbeitstool <small id="ver" style="font-size:12px;color:var(--mu);font-weight:400"></small></h1><div class="row" style="flex:none"><button class="sec" id="bell">🔔</button><button class="sec" id="dat">⋯ Daten</button></div></header>
 <div class="tabs" id="tabs"></div><div id="fl" style="padding:0 16px"></div><main id="list"></main>
 <button id="fab" aria-label="Neu">+</button>
 <dialog id="dlg"><form id="f">
@@ -43,13 +43,13 @@ dialog{background:var(--card);color:var(--tx);border:0;border-radius:16px;width:
 <button class="sec" id="pbtn" style="width:100%;margin:4px 0">👥 Bearbeiter &amp; Teams verwalten</button>
 <button class="sec" id="exp" style="width:100%;margin:4px 0">⬆ Sicherung in Dateien/Drive/OneDrive</button>
 <label class="sec" style="display:block;text-align:center;padding:12px;border-radius:10px;margin:4px 0">⬇ Sicherung einlesen &amp; abgleichen<input id="imp" type="file" accept=".json,application/json" hidden></label>
-<p class="s" id="msg"></p><button class="sec" id="dc" style="width:100%">Schließen</button></dialog>
+<p class="s" id="msg"></p><p class="s" id="vinfo"></p><button class="sec" id="dc" style="width:100%">Schließen</button></dialog>
 <dialog id="pd"><h3 style="margin-top:0">Bearbeiter &amp; Teams</h3>
 <b>Personen</b><div class="row"><input id="pn" placeholder="Name oder Kürzel"><button class="pri" id="pa" style="flex:none">+</button></div><div id="pl"></div>
 <b style="display:block;margin-top:14px">Teams</b><div class="row"><input id="tn" placeholder="Teamname"><button class="pri" id="ta" style="flex:none">+</button></div><div id="tl"></div>
 <button class="sec" id="pc" style="width:100%;margin-top:12px">Fertig</button></dialog>
 <script>
-const K='arbeitstool-v1';let items=[],tab='offen',edit=null;
+const K='arbeitstool-v1';const VERSION='1.2.0',VDATE='16.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
 let cfg={time:'08:00',people:[],teams:[]},flt='',cm=new Date(),csel=null;
 try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
 items=items.filter(Boolean);cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);
@@ -96,7 +96,7 @@ $('cx').onclick=()=>{if(edit&&confirm('Eintrag löschen?'))edit.del=true,touch(e
 $('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,rem:$('rem').value,who:$('who').value,rep:$('rep').value,note:$('no').value.trim()};
  if(edit){Object.assign(edit,v,{notified:null});touch(edit)}else items.push({id:Date.now()+'',done:false,created:Date.now(),mod:Date.now(),...v});
  save();render();$('dlg').close()};
-$('dat').onclick=()=>{$('tm').value=cfg.time;$('msg').textContent='';$('dd').showModal()};function drawP(){$('pl').innerHTML=cfg.people.map((p,k)=>`<div class="row" style="align-items:center;margin:4px 0"><span>👤 ${esc(p)}</span><button class="sec" data-dp="${k}" style="flex:none">✕</button></div>`).join('')||'<p class="s">Noch keine Personen.</p>';
+$('dat').onclick=()=>{$('vinfo').textContent='Version '+VERSION+' vom '+VDATE;$('tm').value=cfg.time;$('msg').textContent='';$('dd').showModal()};function drawP(){$('pl').innerHTML=cfg.people.map((p,k)=>`<div class="row" style="align-items:center;margin:4px 0"><span>👤 ${esc(p)}</span><button class="sec" data-dp="${k}" style="flex:none">✕</button></div>`).join('')||'<p class="s">Noch keine Personen.</p>';
  $('tl').innerHTML=cfg.teams.map(t=>`<div style="background:#0f172a;border-radius:10px;padding:8px;margin:6px 0"><div class="row" style="align-items:center"><b>👥 ${esc(t.name)}</b><button class="sec" data-dt="${t.id}" style="flex:none">✕</button></div>${cfg.people.map(p=>`<label class="s" style="display:inline-block;margin:4px 10px 0 0"><input type="checkbox" style="width:auto;margin:0 4px 0 0" data-tm="${t.id}" value="${esc(p)}" ${t.members.includes(p)?'checked':''}>${esc(p)}</label>`).join('')||'<span class="s">Erst Personen anlegen.</span>'}</div>`).join('')||'<p class="s">Noch keine Teams.</p>'}
 $('pbtn').onclick=()=>{drawP();$('dd').close();$('pd').showModal()};$('pc').onclick=()=>{$('pd').close();render()};
 $('pa').onclick=()=>{const n=$('pn').value.trim();if(n&&!cfg.people.includes(n)){cfg.people.push(n);save()}$('pn').value='';drawP()};
