@@ -22,7 +22,7 @@ dialog{background:var(--card);color:var(--tx);border:0;border-radius:16px;width:
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 16px}.cal div{text-align:center;padding:8px 0;border-radius:8px;font-size:14px;background:var(--card)}.cal .h{background:none;color:var(--mu);font-size:12px}.cal .t{outline:2px solid var(--wv)}.cal .sel{background:#334155}.cal .o{background:none}.dot{display:block;height:5px;margin-top:2px;font-size:0;line-height:0}.dot i{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 1px}.mh{display:flex;justify-content:space-between;align-items:center;margin:8px 16px}.empty{text-align:center;color:var(--mu);margin:40px 16px}
 </style></head><body>
 <header><h1>Arbeitstool</h1><div class="row" style="flex:none"><button class="sec" id="bell">🔔</button><button class="sec" id="dat">⋯ Daten</button></div></header>
-<div class="tabs" id="tabs"></div><main id="list"></main>
+<div class="tabs" id="tabs"></div><div id="fl" style="padding:0 16px"></div><main id="list"></main>
 <button id="fab" aria-label="Neu">+</button>
 <dialog id="dlg"><form id="f">
 <h3 id="dt" style="margin-top:0">Neuer Eintrag</h3>
@@ -32,6 +32,7 @@ dialog{background:var(--card);color:var(--tx);border:0;border-radius:16px;width:
 <input id="da" type="date" required>
 <div class="row"><select id="rem"><option value="std">Erinnerung: Standard</option><option value="14,7,3,1,0">14/7/3/1 Tage + am Tag</option><option value="1,0">1 Tag + am Tag</option><option value="0">Nur am Tag</option><option value="none">Keine</option></select>
 <select id="rep"><option value="">Einmalig</option><option value="w">Wöchentlich</option><option value="m">Monatlich</option><option value="y">Jährlich</option></select></div>
+<select id="who"></select>
 <textarea id="no" rows="3" placeholder="Notiz (keine vertraulichen Klartextdaten)"></textarea>
 <div class="row"><button type="button" class="sec" id="cx">Abbrechen</button><button class="pri">Speichern</button></div>
 </form></dialog>
@@ -39,14 +40,19 @@ dialog{background:var(--card);color:var(--tx);border:0;border-radius:16px;width:
 <p class="s">Erinnerungszeit: <input id="tm" type="time" style="width:auto"></p>
 <button class="pri" id="ics" style="width:100%;margin:4px 0">📅 In iPhone-Kalender übernehmen (.ics)</button>
 <p class="s" style="margin-top:0">Der Kalender löst die Erinnerungen zuverlässig selbst aus, auch bei geschlossener App. Datei öffnen &rarr; „Alle hinzufügen“. Neu exportieren, wenn sich etwas ändert.</p>
+<button class="sec" id="pbtn" style="width:100%;margin:4px 0">👥 Bearbeiter &amp; Teams verwalten</button>
 <button class="sec" id="exp" style="width:100%;margin:4px 0">⬆ Sicherung in Dateien/Drive/OneDrive</button>
 <label class="sec" style="display:block;text-align:center;padding:12px;border-radius:10px;margin:4px 0">⬇ Sicherung einlesen &amp; abgleichen<input id="imp" type="file" accept=".json,application/json" hidden></label>
 <p class="s" id="msg"></p><button class="sec" id="dc" style="width:100%">Schließen</button></dialog>
+<dialog id="pd"><h3 style="margin-top:0">Bearbeiter &amp; Teams</h3>
+<b>Personen</b><div class="row"><input id="pn" placeholder="Name oder Kürzel"><button class="pri" id="pa" style="flex:none">+</button></div><div id="pl"></div>
+<b style="display:block;margin-top:14px">Teams</b><div class="row"><input id="tn" placeholder="Teamname"><button class="pri" id="ta" style="flex:none">+</button></div><div id="tl"></div>
+<button class="sec" id="pc" style="width:100%;margin-top:12px">Fertig</button></dialog>
 <script>
 const K='arbeitstool-v1';let items=[],tab='offen',edit=null;
-let cfg={time:'08:00'},cm=new Date(),csel=null;
+let cfg={time:'08:00',people:[],teams:[]},flt='',cm=new Date(),csel=null;
 try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
-items=items.filter(Boolean);const live=()=>items.filter(i=>!i.del);
+items=items.filter(Boolean);cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(items));localStorage.setItem(K+'c',JSON.stringify(cfg))}catch(e){}};const touch=i=>{i.mod=Date.now()};
 const $=i=>document.getElementById(i);
 const iso=d=>{const z=new Date(d);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
@@ -55,47 +61,61 @@ const diff=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5
 const fmt=d=>{const n=diff(d),s=new Date(d+'T00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
  return s+(n<0?` · ${-n} Tg. überfällig`:n==0?' · heute':n==1?' · morgen':` · in ${n} Tg.`)};
 const groups=[['Überfällig',i=>diff(i.date)<0],['Heute',i=>diff(i.date)==0],['Diese Woche',i=>diff(i.date)>0&&diff(i.date)<=7],['Später',i=>diff(i.date)>7]];
-function render(){
+function render(){drawFilter();
  $('tabs').innerHTML=[['offen','Offen'],['kal','Kalender'],['frist','Fristen'],['wv','Wiedervorlagen'],['erl','Erledigt']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-t="${k}">${l}</button>`).join('');
  if(tab=='kal')return renderCal();
- const vis=live().filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>a.date.localeCompare(b.date));
+ const vis=live().filter(match).filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>a.date.localeCompare(b.date));
  let h='';
  if(tab=='erl')h=vis.reverse().map(card).join('');
  else groups.forEach(([n,f])=>{const g=vis.filter(f);if(g.length)h+=`<h2>${n} (${g.length})</h2>`+g.map(card).join('')});
  $('list').innerHTML=h||'<p class="empty">Keine Einträge. Mit + anlegen.</p>';
 }
 function renderCal(){const y=cm.getFullYear(),m=cm.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
- const open=live().filter(i=>!i.done);let h=`<div class="mh"><button class="sec" data-m="-1">‹</button><b>${first.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="sec" data-m="1">›</button></div><div class="cal">`+['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="o"></div>'.repeat(off);
+ const open=live().filter(match).filter(i=>!i.done);let h=`<div class="mh"><button class="sec" data-m="-1">‹</button><b>${first.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="sec" data-m="1">›</button></div><div class="cal">`+['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="o"></div>'.repeat(off);
  for(let d=1;d<=n;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),it=open.filter(i=>i.date==k);
   h+=`<div data-d="${k}" class="${k==today()?'t':''} ${k==csel?'sel':''}">${d}<span class="dot">${[...new Set(it.map(i=>i.type))].map(t=>`<i style="background:var(--${t=='frist'?'fr':'wv'})"></i>`).join('')}</span></div>`}
- h+='</div>';if(csel){const it=live().filter(i=>i.date==csel).sort((a,b)=>a.done-b.done);h+=`<h2>${csel.split('-').reverse().join('.')}</h2>`+(it.map(card).join('')||'<p class="empty">Nichts an diesem Tag.</p>')}
+ h+='</div>';if(csel){const it=live().filter(match).filter(i=>i.date==csel).sort((a,b)=>a.done-b.done);h+=`<h2>${csel.split('-').reverse().join('.')}</h2>`+(it.map(card).join('')||'<p class="empty">Nichts an diesem Tag.</p>')}
  $('list').innerHTML=h}
+const team=id=>cfg.teams.find(t=>t.id==id);
+const whoLbl=i=>{if(!i.who)return '';if(i.who[0]=='p')return '👤 '+i.who.slice(2);const t=team(i.who.slice(2));return t?'👥 '+t.name:''};
+const match=i=>{if(!flt)return true;if(flt=='none')return !i.who;if(flt[0]=='t')return i.who==flt;const n=flt.slice(2);return i.who==flt||(i.who&&i.who[0]=='t'&&((team(i.who.slice(2))||{members:[]}).members.includes(n)))};
+const whoOpts=(v,all)=>(all?'<option value="">Alle Bearbeiter</option><option value="none">Ohne Bearbeiter</option>':'<option value="">– niemand –</option>')+(cfg.people.length?'<optgroup label="Personen">'+cfg.people.map(p=>`<option value="p:${esc(p)}" ${v=='p:'+p?'selected':''}>${esc(p)}</option>`).join('')+'</optgroup>':'')+(cfg.teams.length?'<optgroup label="Teams">'+cfg.teams.map(t=>`<option value="t:${t.id}" ${v=='t:'+t.id?'selected':''}>${esc(t.name)}</option>`).join('')+'</optgroup>':'');
+function drawFilter(){$('fl').innerHTML=cfg.people.length||cfg.teams.length?`<select id="flt">${whoOpts(flt,true)}</select>`:'';if($('flt'))$('flt').value=flt}
+document.addEventListener('change',e=>{if(e.target.id=='flt'){flt=e.target.value;render()}});
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function card(i){return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}">${i.done?'✓':''}</button><div class="m" data-e="${i.id}"><b>${esc(i.title)}</b> <span class="s">${i.type=='frist'?'Frist':'WV'}</span><div class="s ${diff(i.date)<0&&!i.done?'late':''}">${fmt(i.date)}</div>${i.az?`<div class="s">${esc(i.az)}</div>`:''}${i.note?`<div class="s">${esc(i.note)}</div>`:''}</div>${i.done?'':`<button class="x" data-s="${i.id}">Schlummern +1 Tag</button>`}</div>`}
+function card(i){return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}">${i.done?'✓':''}</button><div class="m" data-e="${i.id}"><b>${esc(i.title)}</b> <span class="s">${i.type=='frist'?'Frist':'WV'}</span><div class="s ${diff(i.date)<0&&!i.done?'late':''}">${fmt(i.date)}</div>${i.az?`<div class="s">${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${i.note?`<div class="s">${esc(i.note)}</div>`:''}</div>${i.done?'':`<button class="x" data-s="${i.id}">Schlummern +1 Tag</button>`}</div>`}
 $('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
 $('list').onclick=e=>{const t=e.target;if(t.dataset.m){cm.setMonth(cm.getMonth()+ +t.dataset.m);return render()}if(t.dataset.d){csel=t.dataset.d;return render()}
  const c=t.dataset.c,s=t.dataset.s,ed=t.closest('[data-e]');
  if(c){const i=items.find(x=>x.id==c);i.done=!i.done;i.doneAt=i.done?Date.now():null;touch(i);if(i.done&&i.rep){const d=new Date(i.date+'T00:00');i.rep=='w'?d.setDate(d.getDate()+7):i.rep=='m'?d.setMonth(d.getMonth()+1):d.setFullYear(d.getFullYear()+1);items.push({...i,id:Date.now()+'',date:iso(d),done:false,doneAt:null,notified:null,mod:Date.now()})}save();render()}
  else if(s){const i=items.find(x=>x.id==s),d=new Date(i.date+'T00:00');d.setDate(d.getDate()+1);i.date=iso(d);i.notified=null;touch(i);save();render()}
  else if(ed)open(items.find(x=>x.id==ed.dataset.e))};
-function open(i){edit=i||null;$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('rem').value=i?i.rem||'std':'std';$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
+function open(i){edit=i||null;$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('rem').value=i?i.rem||'std':'std';$('who').innerHTML=whoOpts(i?i.who:(flt&&flt!='none'?flt:''));$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
 $('fab').onclick=()=>open();
 $('cx').onclick=()=>{if(edit&&confirm('Eintrag löschen?'))edit.del=true,touch(edit),save(),render();$('dlg').close()};
-$('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,rem:$('rem').value,rep:$('rep').value,note:$('no').value.trim()};
+$('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,rem:$('rem').value,who:$('who').value,rep:$('rep').value,note:$('no').value.trim()};
  if(edit){Object.assign(edit,v,{notified:null});touch(edit)}else items.push({id:Date.now()+'',done:false,created:Date.now(),mod:Date.now(),...v});
  save();render();$('dlg').close()};
-$('dat').onclick=()=>{$('tm').value=cfg.time;$('msg').textContent='';$('dd').showModal()};$('dc').onclick=()=>$('dd').close();
+$('dat').onclick=()=>{$('tm').value=cfg.time;$('msg').textContent='';$('dd').showModal()};function drawP(){$('pl').innerHTML=cfg.people.map((p,k)=>`<div class="row" style="align-items:center;margin:4px 0"><span>👤 ${esc(p)}</span><button class="sec" data-dp="${k}" style="flex:none">✕</button></div>`).join('')||'<p class="s">Noch keine Personen.</p>';
+ $('tl').innerHTML=cfg.teams.map(t=>`<div style="background:#0f172a;border-radius:10px;padding:8px;margin:6px 0"><div class="row" style="align-items:center"><b>👥 ${esc(t.name)}</b><button class="sec" data-dt="${t.id}" style="flex:none">✕</button></div>${cfg.people.map(p=>`<label class="s" style="display:inline-block;margin:4px 10px 0 0"><input type="checkbox" style="width:auto;margin:0 4px 0 0" data-tm="${t.id}" value="${esc(p)}" ${t.members.includes(p)?'checked':''}>${esc(p)}</label>`).join('')||'<span class="s">Erst Personen anlegen.</span>'}</div>`).join('')||'<p class="s">Noch keine Teams.</p>'}
+$('pbtn').onclick=()=>{drawP();$('dd').close();$('pd').showModal()};$('pc').onclick=()=>{$('pd').close();render()};
+$('pa').onclick=()=>{const n=$('pn').value.trim();if(n&&!cfg.people.includes(n)){cfg.people.push(n);save()}$('pn').value='';drawP()};
+$('ta').onclick=()=>{const n=$('tn').value.trim();if(n){cfg.teams.push({id:Date.now()+'',name:n,members:[]});save()}$('tn').value='';drawP()};
+$('pd').addEventListener('click',e=>{const d=e.target.dataset;if(d.dp!==undefined){const p=cfg.people[d.dp];cfg.people.splice(d.dp,1);cfg.teams.forEach(t=>t.members=t.members.filter(m=>m!=p));items.forEach(i=>{if(i.who=='p:'+p){i.who='';touch(i)}});save();drawP()}
+ if(d.dt){if(confirm('Team löschen?')){cfg.teams=cfg.teams.filter(t=>t.id!=d.dt);items.forEach(i=>{if(i.who=='t:'+d.dt){i.who='';touch(i)}});save();drawP()}}});
+$('pd').addEventListener('change',e=>{const d=e.target.dataset;if(d.tm){const t=team(d.tm);t.members=e.target.checked?[...t.members,e.target.value]:t.members.filter(m=>m!=e.target.value);save()}});
+$('dc').onclick=()=>$('dd').close();
 $('tm').onchange=()=>{cfg.time=$('tm').value||'08:00';save()};
 async function giveFile(name,type,text){const f=new File([text],name,{type});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'Geteilt.'}}catch(e){if(e.name=='AbortError')return ''}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();return 'Datei erzeugt.'}
 $('exp').onclick=async()=>{$('msg').textContent=await giveFile('fristen-sicherung.json','application/json',JSON.stringify({v:1,items,cfg}))};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),by=Object.fromEntries(items.map(i=>[i.id,i]));let n=0;
- (d.items||[]).forEach(r=>{const l=by[r.id];if(!l){items.push(r);n++}else if((r.mod||0)>(l.mod||0)){Object.assign(l,r);n++}});save();render();$('msg').textContent=n+' Einträge übernommen/aktualisiert.'}catch(x){$('msg').textContent='Datei nicht lesbar.'}e.target.value=''};
+ (d.items||[]).forEach(r=>{const l=by[r.id];if(!l){items.push(r);n++}else if((r.mod||0)>(l.mod||0)){Object.assign(l,r);n++}});((d.cfg&&d.cfg.people)||[]).forEach(p=>{if(!cfg.people.includes(p))cfg.people.push(p)});((d.cfg&&d.cfg.teams)||[]).forEach(t=>{const l=team(t.id);if(!l)cfg.teams.push(t);else t.members.forEach(m=>{if(!l.members.includes(m))l.members.push(m)})});save();render();$('msg').textContent=n+' Einträge übernommen/aktualisiert.'}catch(x){$('msg').textContent='Datei nicht lesbar.'}e.target.value=''};
 const trg=(n,h,m)=>{const t=h*60+m-n*1440;return (t<0?'-':'')+'PT'+Math.abs(t)+'M'};const ical=d=>d.replace(/-/g,'');const ie=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
 $('ics').onclick=async()=>{const [hh,mm]=cfg.time.split(':'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fristen//DE'];
  live().filter(i=>!i.done).forEach(i=>{const rr=i.rep?{w:'WEEKLY',m:'MONTHLY',y:'YEARLY'}[i.rep]:'';
-  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+ical(i.date),'SUMMARY:'+ie((i.type=='frist'?'FRIST: ':'WV: ')+i.title+(i.az?' ('+i.az+')':'')),i.note?'DESCRIPTION:'+ie(i.note):'X-NOTE:-');
+  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+ical(i.date),'SUMMARY:'+ie((i.type=='frist'?'FRIST: ':'WV: ')+i.title+(i.az?' ('+i.az+')':'')),(i.note||whoLbl(i))?'DESCRIPTION:'+ie([whoLbl(i)&&'Bearbeiter: '+whoLbl(i).slice(2),i.note].filter(Boolean).join(' – ')):'X-NOTE:-');
   if(rr)L.push('RRULE:FREQ='+rr);
   remDays(i).forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(i.title),'TRIGGER:'+trg(n,+hh,+mm),'END:VALARM'));
   L.push('END:VEVENT')});L.push('END:VCALENDAR');
