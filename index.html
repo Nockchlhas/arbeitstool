@@ -5,8 +5,8 @@
 <meta name="claude:search" content="Mobile Fristen- und Wiedervorlagen-App. Man trägt Fristen und Wiedervorlagen mit Aktenzeichen, Datum und Notiz ein, sieht sie nach Überfällig, Heute, Woche und Später gruppiert und hakt sie ab. Dunkles, handyoptimiertes Layout; Daten bleiben lokal im Browser.">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a">
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--ac:#2563eb;--acx:#fff;--fr:#dc2626;--wv:#2563eb;--ok:#16a34a;--wa:#d97706;--in:#f8fafc;--sh:0 1px 2px #0f172a14,0 4px 14px #0f172a0f}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#162033;--tx:#e8edf5;--mu:#8fa0b8;--bd:#25324a;--ac:#4f8df7;--acx:#fff;--fr:#f87171;--wv:#60a5fa;--ok:#4ade80;--wa:#fbbf24;--in:#0f1a2d;--sh:none}}
+:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--ac:#2563eb;--acx:#fff;--fr:#dc2626;--wv:#2563eb;--ok:#16a34a;--it:#7c3aed;--wa:#d97706;--in:#f8fafc;--sh:0 1px 2px #0f172a14,0 4px 14px #0f172a0f}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#162033;--tx:#e8edf5;--mu:#8fa0b8;--bd:#25324a;--ac:#4f8df7;--acx:#fff;--fr:#f87171;--wv:#60a5fa;--ok:#4ade80;--it:#a78bfa;--wa:#fbbf24;--in:#0f1a2d;--sh:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 -apple-system,system-ui,'Segoe UI',sans-serif;padding:0 0 110px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;display:flex;justify-content:space-between;align-items:center}
@@ -20,11 +20,11 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),lin
 input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox}
 h2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:20px 20px 6px}
 .it{background:var(--card);margin:8px 16px;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--sh);border:1px solid var(--bd);position:relative;overflow:hidden}
-.it::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--wv)}.it.frist::before{background:var(--fr)}
+.it::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--wv)}.it.frist::before{background:var(--fr)}.it.intern::before{background:var(--it)}
 .it.done{opacity:.55}.it.done .tt{text-decoration:line-through}
 .m{flex:1;min-width:0}.tt{font-weight:650;font-size:17px;word-break:break-word}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
-.bd{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--wv) 15%,transparent);color:var(--wv)}.frist .bd{background:color-mix(in srgb,var(--fr) 15%,transparent);color:var(--fr)}
+.bd{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--wv) 15%,transparent);color:var(--wv)}.intern .bd{background:color-mix(in srgb,var(--it) 15%,transparent);color:var(--it)}.frist .bd{background:color-mix(in srgb,var(--fr) 15%,transparent);color:var(--fr)}
 .bd.us{background:var(--in);color:var(--mu);border:1px solid var(--bd)}.bd.ot{background:color-mix(in srgb,var(--wa) 18%,transparent);color:var(--wa)}.due{font-size:13px;color:var(--mu);font-weight:550}.due.late{color:var(--fr);font-weight:700}.due.today{color:var(--wa);font-weight:700}
 .s{color:var(--mu);font-size:13px;margin-top:4px}
 .act{display:flex;gap:6px;margin-top:10px}.act button{background:var(--in);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600}
@@ -48,7 +48,7 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <button id="fab" aria-label="Neu">+</button>
 <div class="sheet" id="dlg" hidden><div class="sc"><form id="f">
 <h3 id="dt">Neuer Eintrag</h3>
-<select id="typ"><option value="frist">Frist (hart)</option><option value="wv">Wiedervorlage</option></select>
+<select id="typ"><option value="frist">Frist (hart)</option><option value="wv">Wiedervorlage</option><option value="intern">Interne Erinnerung</option></select>
 <input id="ti" placeholder="Titel / Kürzel" required>
 <input id="az" placeholder="Aktenzeichen (optional)">
 <label class="fl" for="da">Datum</label><input id="da" type="date" required>
@@ -76,7 +76,7 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <script>
 HTMLElement.prototype.showModal=function(){this.hidden=false;document.body.style.overflow='hidden'};HTMLElement.prototype.close=function(){this.hidden=true;document.body.style.overflow=''};
 document.querySelectorAll('.sheet').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.close()}));
-const K='arbeitstool-v1';const VERSION='1.6.0',VDATE='16.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
+const K='arbeitstool-v1';const VERSION='1.7.0',VDATE='16.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
 let cfg={time:'08:00',people:[],teams:[]},flt='',cm=new Date(),csel=null;
 try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
 items=items.filter(Boolean);cfg.ds=cfg.ds||'17:00';cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);
@@ -92,7 +92,7 @@ const fmt=d=>{const n=diff(d),s=new Date(d+'T00:00').toLocaleDateString('de-DE',
  return s+(n<0?` · ${-n} Tg. überfällig`:n==0?' · heute':n==1?' · morgen':` · in ${n} Tg.`)};
 const groups=[['Überfällig',i=>diff(i.date)<0],['Heute',i=>diff(i.date)==0],['Diese Woche',i=>diff(i.date)>0&&diff(i.date)<=7],['Später',i=>diff(i.date)>7]];
 function render(){drawFilter();
- $('tabs').innerHTML=[['offen','Offen'],['kal','Kalender'],['frist','Fristen'],['wv','Wiedervorlagen'],['erl','Erledigt']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-t="${k}">${l}</button>`).join('');
+ $('tabs').innerHTML=[['offen','Offen'],['kal','Kalender'],['frist','Fristen'],['wv','Wiedervorlagen'],['intern','Erinnerungen'],['erl','Erledigt']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-t="${k}">${l}</button>`).join('');
  if(tab=='kal')return renderCal();
  const vis=live().filter(match).filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>(a.date+(effT(a)||'99:99')).localeCompare(b.date+(effT(b)||'99:99')));
  let h='';
@@ -103,7 +103,7 @@ function render(){drawFilter();
 function renderCal(){const y=cm.getFullYear(),m=cm.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
  const open=live().filter(match).filter(i=>!i.done);let h=`<div class="mh"><button class="sec" data-m="-1">‹</button><b>${first.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="sec" data-m="1">›</button></div><div class="cal">`+['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="o"></div>'.repeat(off);
  for(let d=1;d<=n;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),it=open.filter(i=>i.date==k);
-  h+=`<div data-d="${k}" class="${k==today()?'t':''} ${k==csel?'sel':''}">${d}<span class="dot">${[...new Set(it.map(i=>i.type))].map(t=>`<i style="background:var(--${t=='frist'?'fr':'wv'})"></i>`).join('')}</span></div>`}
+  h+=`<div data-d="${k}" class="${k==today()?'t':''} ${k==csel?'sel':''}">${d}<span class="dot">${[...new Set(it.map(i=>i.type))].map(t=>`<i style="background:var(--${t=='frist'?'fr':t=='intern'?'it':'wv'})"></i>`).join('')}</span></div>`}
  h+='</div>';if(csel){const it=live().filter(match).filter(i=>i.date==csel).sort((a,b)=>a.done-b.done);h+=`<h2>${csel.split('-').reverse().join('.')}</h2>`+(it.map(card).join('')||'<p class="empty">Nichts an diesem Tag.</p>')}
  $('list').innerHTML=h}
 const team=id=>cfg.teams.find(t=>t.id==id);
@@ -113,7 +113,7 @@ const whoOpts=(v,all)=>(all?'<option value="">Alle Bearbeiter</option><option va
 function drawFilter(){$('fl').innerHTML=`<div class="row"><select id="fz"><option value="">Alle Zuständigkeiten</option><option value="uns">Für uns</option><option value="andere">Andere Stelle</option></select>${cfg.people.length||cfg.teams.length?`<select id="flt">${whoOpts(flt,true)}</select>`:''}</div>`;$('fz').value=zf;if($('flt'))$('flt').value=flt}
 let zf='';document.addEventListener('change',e=>{if(e.target.id=='flt'){flt=e.target.value;render()}if(e.target.id=='fz'){zf=e.target.value;render()}});
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function card(i){const n=diff(i.date),cl=i.done?'':isLate(i)?'late':n==0?'today':'';return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}" aria-label="Erledigt">${i.done?'✓':''}</button><div class="m"><div class="tt">${esc(i.title)}</div><div class="meta"><span class="bd">${i.type=='frist'?'Frist':'Wiedervorlage'}</span><span class="bd ${i.zu=='andere'?'ot':'us'}">${i.zu=='andere'?'Andere Stelle'+(i.zs?': '+esc(i.zs):''):'Für uns'}</span><span class="due ${cl}">${fmtI(i)}</span></div>${i.az?`<div class="s">📁 ${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${i.note?`<div class="s">📝 ${esc(i.note)}</div>`:''}<div class="act"><button data-e="${i.id}">✎ Bearbeiten</button>${i.done?'':`<button data-s="${i.id}">Schlummern +1 Tag</button>`}</div></div></div>`}
+function card(i){const n=diff(i.date),cl=i.done?'':isLate(i)?'late':n==0?'today':'';return `<div class="it ${i.type} ${i.done?'done':''}"><button class="chk" data-c="${i.id}" aria-label="Erledigt">${i.done?'✓':''}</button><div class="m"><div class="tt">${esc(i.title)}</div><div class="meta"><span class="bd">${({frist:'Frist',intern:'Erinnerung'}[i.type]||'Wiedervorlage')}</span>${i.type=='intern'&&i.zu!='andere'?'':''}<span class="bd ${i.zu=='andere'?'ot':'us'}" ${i.type=='intern'&&i.zu!='andere'?'hidden':''}>${i.zu=='andere'?'Andere Stelle'+(i.zs?': '+esc(i.zs):''):'Für uns'}</span><span class="due ${cl}">${fmtI(i)}</span></div>${i.az?`<div class="s">📁 ${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${i.note?`<div class="s">📝 ${esc(i.note)}</div>`:''}<div class="act"><button data-e="${i.id}">✎ Bearbeiten</button>${i.done?'':`<button data-s="${i.id}">Schlummern +1 Tag</button>`}</div></div></div>`}
 $('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
 $('list').onclick=e=>{const t=e.target;if(t.dataset.m){cm.setMonth(cm.getMonth()+ +t.dataset.m);return render()}if(t.dataset.d){csel=t.dataset.d;return render()}
  const c=t.dataset.c,s=t.dataset.s,ed=t.closest('button[data-e]');
@@ -151,7 +151,7 @@ const folgeTrg=(i,h,m)=>{const [th,tm]=effT(i).split(':').map(Number);return 'PT
 const trg=(n,h,m)=>{const t=h*60+m-n*1440;return (t<0?'-':'')+'PT'+Math.abs(t)+'M'};const ical=d=>d.replace(/-/g,'');const ie=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
 $('ics').onclick=async()=>{const [hh,mm]=cfg.time.split(':'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fristen//DE'];
  live().filter(i=>!i.done).forEach(i=>{const rr=i.rep?{w:'WEEKLY',m:'MONTHLY',y:'YEARLY'}[i.rep]:'';
-  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),...(effT(i)?['DTSTART:'+ical(i.date)+'T'+effT(i).replace(':','')+'00','DURATION:PT15M']:['DTSTART;VALUE=DATE:'+ical(i.date)]),'SUMMARY:'+ie((i.type=='frist'?'FRIST: ':'WV: ')+i.title+(i.az?' ('+i.az+')':'')),(i.note||whoLbl(i)||i.zu=='andere')?'DESCRIPTION:'+ie([i.zu=='andere'&&'Andere Stelle'+(i.zs?': '+i.zs:''),whoLbl(i)&&'Bearbeiter: '+whoLbl(i).slice(2),i.note].filter(Boolean).join(' – ')):'X-NOTE:-');
+  L.push('BEGIN:VEVENT','UID:'+i.id+'@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),...(effT(i)?['DTSTART:'+ical(i.date)+'T'+effT(i).replace(':','')+'00','DURATION:PT15M']:['DTSTART;VALUE=DATE:'+ical(i.date)]),'SUMMARY:'+ie((({frist:'FRIST: ',intern:'ERINNERUNG: '}[i.type]||'WV: '))+i.title+(i.az?' ('+i.az+')':'')),(i.note||whoLbl(i)||i.zu=='andere')?'DESCRIPTION:'+ie([i.zu=='andere'&&'Andere Stelle'+(i.zs?': '+i.zs:''),whoLbl(i)&&'Bearbeiter: '+whoLbl(i).slice(2),i.note].filter(Boolean).join(' – ')):'X-NOTE:-');
   if(rr)L.push('RRULE:FREQ='+rr);
   if(i.time=='DS'&&i.rem!='none'&&i.rep!='m'&&i.rep!='y')L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie('Nachfassen: DS-Frist war am '+i.date.split('-').reverse().join('.')+' – '+i.title),'TRIGGER:'+folgeTrg(i,+hh,+mm),'END:VALARM');
   remDays(i).forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(i.title),'TRIGGER:'+(effT(i)?tTrg(n,effT(i),+hh,+mm):trg(n,+hh,+mm)),'END:VALARM'));
@@ -165,7 +165,7 @@ function check(){if(!('Notification' in window)||Notification.permission!='grant
  live().forEach(i=>{if(i.done)return;const n=diff(i.date),key=today()+':'+n,days=remDays(i),et=effT(i);
   let gate=cfg.time;if(n==0&&et){const [a,b]=et.split(':').map(Number);const e=a*60+b-60;if(e>=0&&hm(e)<gate)gate=hm(e)}if(nowt<gate)return;
   const wk=new Date().getDay(),due=n<0?(days.length>0&&wk>0&&wk<6):days.includes(n);
-  if(due&&i.notified!=key){i.notified=key;notify((n<0?'ÜBERFÄLLIG: ':n==0?'Heute'+(et?' '+et+' Uhr':'')+': ':`In ${n} Tg.: `)+i.title,(i.type=='frist'?'Frist':'Wiedervorlage')+(i.az?' · '+i.az:''))}});save()}
+  if(due&&i.notified!=key){i.notified=key;notify((n<0?'ÜBERFÄLLIG: ':n==0?'Heute'+(et?' '+et+' Uhr':'')+': ':`In ${n} Tg.: `)+i.title,(({frist:'Frist',intern:'Erinnerung'}[i.type]||'Wiedervorlage'))+(i.az?' · '+i.az:''))}});save()}
 $('bell').onclick=async()=>{if(!('Notification' in window))return alert('Nicht unterstützt. Auf dem iPhone zuerst „Zum Home-Bildschirm“.');
  const p=await Notification.requestPermission();$('bell').textContent=p=='granted'?'🔔 An':'🔕 Aus';check()};
 if('Notification' in window&&Notification.permission=='granted')$('bell').textContent='🔔 An';
