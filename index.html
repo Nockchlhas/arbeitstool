@@ -97,12 +97,13 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <p class="s" id="msg"></p><p class="s" id="vinfo"></p><button class="sec" id="dc" style="width:100%">Schließen</button></div></div>
 <div class="sheet" id="pv" hidden><img alt="Foto"><button class="sec" id="pvc">Schließen</button></div>
 <div class="sheet" id="td" hidden><div class="sc"><h3>Tägliche Meldung</h3>
-<p class="s">Jeden Arbeitstag gegen 7:15 Uhr: was überfällig und heute fällig ist, oder „nichts zu tun“. Auch bei geschlossener App. GitHub schickt nur ein leeres Wecksignal, deine Einträge bleiben auf dem Handy.</p>
+<p class="s">Jeden Arbeitstag um 7:15 Uhr oder zu deiner Uhrzeit: was überfällig und heute fällig ist, oder „nichts zu tun“. Auch bei geschlossener App. GitHub schickt nur ein leeres Wecksignal, deine Einträge bleiben auf dem Handy.</p>
 <button class="sec" id="tv1" style="width:100%">Vorschau jetzt anzeigen</button>
 <label class="fl">Schritt 1: Code erzeugen</label><button class="pri" id="t1" style="width:100%;margin-top:5px">Code erzeugen und kopieren</button>
 <input id="tcode" readonly hidden aria-label="Code"><p class="s" id="tmsg"></p>
 <label class="fl">Schritt 2: Code bei GitHub hinterlegen</label><p class="s">Seite öffnen, bei Name <b>PUSH_CONFIG</b> eintragen, bei Secret den Code einfügen, „Add secret“. Den Code sonst niemandem geben.</p><p><a href="https://github.com/Nockchlhas/arbeitstool/settings/secrets/actions/new" target="_blank" rel="noopener">GitHub-Seite öffnen</a></p>
 <label class="fl">Schritt 3: Testen</label><p class="s">Seite öffnen, „Run workflow“ antippen, App schließen. Die Meldung kommt nach etwa einer Minute.</p><p><a href="https://github.com/Nockchlhas/arbeitstool/actions/workflows/tagesmeldung.yml" target="_blank" rel="noopener">Testseite öffnen</a></p>
+<label class="fl">Uhrzeit einstellen</label><p class="s">Einmalig anlegen: bei Name <b>MELDEZEIT</b>, bei Value die Uhrzeit, zum Beispiel <b>07:45</b>. Möglich ist 6:00 bis 18:00 Uhr.</p><p><a href="https://github.com/Nockchlhas/arbeitstool/settings/variables/actions/new" target="_blank" rel="noopener">Uhrzeit anlegen</a> · <a href="https://github.com/Nockchlhas/arbeitstool/settings/variables/actions" target="_blank" rel="noopener">Uhrzeit später ändern</a></p>
 <label class="fl">Ohne Einrichtung</label><button class="sec" id="tics" style="width:100%;margin-top:5px">📅 Fester Kalendertermin Mo–Fr</button><p class="s">Erinnert nur daran, das Arbeitstool zu öffnen. Er kennt deine Einträge nicht.</p>
 <button class="sec" id="tc" style="width:100%">Schließen</button></div></div>
 <div class="sheet" id="pd" hidden><div class="sc"><h3>Bearbeiter &amp; Teams</h3>
@@ -113,7 +114,7 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <script>
 HTMLElement.prototype.showModal=function(){this.hidden=false;document.body.style.overflow='hidden'};HTMLElement.prototype.close=function(){this.hidden=true;document.body.style.overflow=''};
 document.querySelectorAll('.sheet').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.close()}));
-const K='arbeitstool-v1';const VERSION='2.2.0',VDATE='23.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
+const K='arbeitstool-v1';const VERSION='2.3.0',VDATE='23.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
 let cfg={time:'08:00',people:[],teams:[]},flt='',cm=new Date(),csel=null;
 try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
 items=items.filter(Boolean);cfg.ds=cfg.ds||'17:00';if(cfg.nag===undefined)cfg.nag=15;cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);

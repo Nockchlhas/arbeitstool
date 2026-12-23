@@ -7,17 +7,29 @@ function auftrag(cfg,now=Date.now()){
  const sig=crypto.sign('sha256',Buffer.from(kopf),{key:crypto.createPrivateKey({key:cfg.key,format:'jwk'}),dsaEncoding:'ieee-p1363'});
  return{url:cfg.endpoint,headers:{TTL:'36000',Urgency:'high',Authorization:`vapid t=${kopf}.${b64(sig)}, k=${cfg.pub}`}};
 }
-// Zwei UTC-Zeiten im Plan (Sommer/Winter): nur die passende sendet, auch wenn GitHub verspätet startet.
-function faellig(plan,now=new Date()){
- if(!plan)return true;
- const teil=o=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',...o});
- const std=(+teil({hour:'2-digit',hourCycle:'h23'}).format(now)-now.getUTCHours()+24)%24;
- return +plan.split(' ')[1]+std==7&&istArbeitstag(teil({year:'numeric',month:'2-digit',day:'2-digit'}).format(now));
+// Uhrzeit aus der GitHub-Variable MELDEZEIT, erlaubt 6:00 bis 18:00 Uhr (Berlin). Ergebnis in Minuten.
+function meldezeit(t){
+ const m=String(t||'').trim().match(/^(\d{1,2})(?:[:.](\d{2}))?(?:\s*Uhr)?$/i),z=m&&+m[1]*60+ +(m[2]||0);
+ if(m&&+(m[2]||0)<60&&z>=360&&z<=1080)return{min:z};
+ return{min:435,hinweis:t?`MELDEZEIT "${t}" ist ungültig (erlaubt 6:00 bis 18:00). Es gilt 7:15 Uhr.`:''};
+}
+// Der Plan startet stündlich. Nur der letzte Start mit mindestens 25 Minuten Vorlauf wartet und sendet, so gleichen sich Verspätungen von GitHub aus.
+// Ergebnis: Wartezeit in ms oder null (dieser Start ist nicht zuständig).
+function warten(plan,min,now=new Date()){
+ if(!plan)return 0;
+ const teil=o=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',...o}).format(now);
+ if(!istArbeitstag(teil({year:'numeric',month:'2-digit',day:'2-digit'})))return null;
+ const std=(+teil({hour:'2-digit',hourCycle:'h23'})-now.getUTCHours()+24)%24,ziel=min-std*60,[pm,ph]=plan.split(' ').map(Number);
+ if(Math.floor((ziel-25-pm)/60)!=ph)return null;
+ return Math.max(0,ziel*60000-(now.getUTCHours()*3600+now.getUTCMinutes()*60+now.getUTCSeconds())*1000);
 }
 async function main(){
  if(!process.env.PUSH_CONFIG)return console.log('PUSH_CONFIG ist nicht hinterlegt, nichts zu senden.');
- if(!faellig(process.env.PLAN))return console.log('Feiertag oder andere Jahreszeit, kein Signal.');
+ const z=meldezeit(process.env.MELDEZEIT);if(z.hinweis)console.log('::warning::'+z.hinweis);
+ console.log('Eingestellte Uhrzeit: '+Math.floor(z.min/60)+':'+String(z.min%60).padStart(2,'0'));
+ const ms=warten(process.env.PLAN,z.min);if(ms===null)return console.log('Dieser Start ist nicht zuständig oder heute ist kein Arbeitstag.');
  let a;try{a=auftrag(JSON.parse(process.env.PUSH_CONFIG))}catch(e){throw new Error('PUSH_CONFIG ist ungültig. Code in der App neu kopieren.')}
+ if(ms){console.log('Warte '+Math.round(ms/60000)+' Minuten.');await new Promise(f=>setTimeout(f,ms))}
  for(let n=1;;n++){
   let s=0;try{const r=await fetch(a.url,{method:'POST',headers:a.headers});s=r.status;if(r.ok)return console.log('Signal gesendet, Status '+s)}catch(e){}
   if(s==404||s==410)throw new Error('Anmeldung abgelaufen. In der App neu einrichten.');
@@ -25,5 +37,5 @@ async function main(){
   await new Promise(f=>setTimeout(f,n*10000));
  }
 }
-module.exports={auftrag,faellig};
+module.exports={auftrag,meldezeit,warten};
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exit(1)});
