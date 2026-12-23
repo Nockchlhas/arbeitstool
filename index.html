@@ -42,10 +42,13 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 .cal .h{background:none;border:0;color:var(--mu);font-size:12px;font-weight:700}.cal .t{border-color:var(--ac);color:var(--ac);font-weight:800}.cal .sel{background:var(--ac);color:#fff;border-color:var(--ac)}.cal .o{background:none;border:0}
 .dot{display:block;height:6px;margin-top:3px;font-size:0}.dot i{display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 1px}
 .mh{display:flex;justify-content:space-between;align-items:center;margin:6px 16px 10px;font-size:18px}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ph img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);background:var(--in);display:block}.ph span{position:relative}.ph span button{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;border:0;background:var(--fr);color:#fff;font-size:13px;padding:0}
+#pv{align-items:center;background:#000d}#pv img{max-width:100%;max-height:100%;object-fit:contain}#pv button{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 16px)}
+#err{margin:0 16px 8px;padding:10px 12px;border-radius:12px;background:var(--fr);color:#fff;font-size:14px;font-weight:600}
 .empty{text-align:center;color:var(--mu);margin:60px 24px;font-size:15px}.empty b{display:block;font-size:40px;margin-bottom:6px}
 </style></head><body>
 <header><h1>Arbeitstool <small id="ver" style="font-size:12px;color:var(--mu);font-weight:400"></small></h1><div class="row" style="flex:none"><button class="sec" id="bell">🔔</button><button class="sec" id="dat">⋯ Daten</button></div></header>
-<div class="tabs" id="tabs"></div><div id="fl" style="padding:0 16px"></div><div id="bn"></div><main id="list"></main>
+<div class="tabs" id="tabs"></div><div id="fl" style="padding:0 16px"></div><div id="err" hidden></div><div id="bn"></div><main id="list"></main>
 <button id="fab" aria-label="Neu">+</button>
 <div class="sheet" id="dlg" hidden><div class="sc"><form id="f">
 <h3 id="dt">Neuer Eintrag</h3>
@@ -59,6 +62,7 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <label class="fl" for="zu">Zuständigkeit</label><div class="row"><select id="zu"><option value="uns">Für uns</option><option value="andere">Für andere Stelle</option></select><input id="zs" placeholder="Welche Stelle?" hidden></div>
 <label class="fl" for="who">Bearbeiter</label><select id="who"></select>
 <textarea id="no" rows="3" placeholder="Notiz (keine vertraulichen Klartextdaten)"></textarea>
+<label class="sec" style="display:block;text-align:center;margin-top:6px">📷 Foto aufnehmen oder auswählen<input id="fo" type="file" accept="image/*" multiple hidden></label><div class="ph" id="fv"></div><p class="s" id="fm"></p>
 <div class="row" id="ex" hidden style="margin:10px 0 0"><button type="button" class="sec" id="exb">⏳ Fristverlängerung</button><button type="button" class="sec" id="wvb">↪ Wiedervorlage dazu</button></div>
 <div class="row" style="margin-top:10px"><button type="button" class="sec" id="cx">Abbrechen</button><button class="pri">Speichern</button></div>
 </form></div></div>
@@ -75,22 +79,36 @@ header .sec{padding:9px 14px;border-radius:999px;white-space:nowrap;font-size:15
 <p class="s">Dienstschluss (DS): <input id="ds" type="time" style="width:auto"></p>
 <button class="pri" id="ics" style="width:100%;margin:4px 0">📅 In iPhone-Kalender übernehmen (.ics)</button>
 <p class="s" style="margin-top:0">Der Kalender löst die Erinnerungen zuverlässig selbst aus, auch bei geschlossener App. Datei öffnen &rarr; „Alle hinzufügen“. Neu exportieren, wenn sich etwas ändert.</p>
+<button class="sec" id="tbtn" style="width:100%;margin:4px 0">🌅 Tägliche Meldung an Arbeitstagen</button>
 <button class="sec" id="pbtn" style="width:100%;margin:4px 0">👥 Bearbeiter &amp; Teams verwalten</button>
 <button class="sec" id="exp" style="width:100%;margin:4px 0">⬆ Sicherung in Dateien/Drive/OneDrive</button>
 <label class="sec" style="display:block;text-align:center;padding:12px;border-radius:10px;margin:4px 0">⬇ Sicherung einlesen &amp; abgleichen<input id="imp" type="file" accept=".json,application/json" hidden></label>
 <p class="s" id="msg"></p><p class="s" id="vinfo"></p><button class="sec" id="dc" style="width:100%">Schließen</button></div></div>
+<div class="sheet" id="pv" hidden><img alt="Foto"><button class="sec" id="pvc">Schließen</button></div>
+<div class="sheet" id="td" hidden><div class="sc"><h3>Tägliche Meldung</h3>
+<p class="s">Jeden Arbeitstag gegen 7:15 Uhr: was überfällig und heute fällig ist, oder „nichts zu tun“. Auch bei geschlossener App. GitHub schickt nur ein leeres Wecksignal, deine Einträge bleiben auf dem Handy.</p>
+<button class="sec" id="tv1" style="width:100%">Vorschau jetzt anzeigen</button>
+<label class="fl">Schritt 1: Code erzeugen</label><button class="pri" id="t1" style="width:100%;margin-top:5px">Code erzeugen und kopieren</button>
+<input id="tcode" readonly hidden aria-label="Code"><p class="s" id="tmsg"></p>
+<label class="fl">Schritt 2: Code bei GitHub hinterlegen</label><p class="s">Seite öffnen, bei Name <b>PUSH_CONFIG</b> eintragen, bei Secret den Code einfügen, „Add secret“. Den Code sonst niemandem geben.</p><p><a href="https://github.com/Nockchlhas/arbeitstool/settings/secrets/actions/new" target="_blank" rel="noopener">GitHub-Seite öffnen</a></p>
+<label class="fl">Schritt 3: Testen</label><p class="s">Seite öffnen, „Run workflow“ antippen, App schließen. Die Meldung kommt nach etwa einer Minute.</p><p><a href="https://github.com/Nockchlhas/arbeitstool/actions/workflows/tagesmeldung.yml" target="_blank" rel="noopener">Testseite öffnen</a></p>
+<label class="fl">Ohne Einrichtung</label><button class="sec" id="tics" style="width:100%;margin-top:5px">📅 Fester Kalendertermin Mo–Fr</button><p class="s">Erinnert nur daran, das Arbeitstool zu öffnen. Er kennt deine Einträge nicht.</p>
+<button class="sec" id="tc" style="width:100%">Schließen</button></div></div>
 <div class="sheet" id="pd" hidden><div class="sc"><h3>Bearbeiter &amp; Teams</h3>
 <b>Personen</b><div class="row"><input id="pn" placeholder="Name oder Kürzel"><button class="pri" id="pa" style="flex:none">+</button></div><div id="pl"></div>
 <b style="display:block;margin-top:14px">Teams</b><div class="row"><input id="tn" placeholder="Teamname"><button class="pri" id="ta" style="flex:none">+</button></div><div id="tl"></div>
 <button class="sec" id="pc" style="width:100%;margin-top:12px">Fertig</button></div></div>
+<script src="gemeinsam.js"></script>
 <script>
 HTMLElement.prototype.showModal=function(){this.hidden=false;document.body.style.overflow='hidden'};HTMLElement.prototype.close=function(){this.hidden=true;document.body.style.overflow=''};
 document.querySelectorAll('.sheet').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.close()}));
-const K='arbeitstool-v1';const VERSION='1.9.0',VDATE='16.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
+const K='arbeitstool-v1';const VERSION='2.0.0',VDATE='23.12.2026';document.getElementById('ver').textContent='v'+VERSION;let items=[],tab='offen',edit=null;
 let cfg={time:'08:00',people:[],teams:[]},flt='',cm=new Date(),csel=null;
 try{items=JSON.parse(localStorage.getItem(K)||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem(K+'c')||'{}'))}catch(e){}
 items=items.filter(Boolean);cfg.ds=cfg.ds||'17:00';if(cfg.nag===undefined)cfg.nag=15;cfg.people=cfg.people||[];cfg.teams=cfg.teams||[];const live=()=>items.filter(i=>!i.del);
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(items));localStorage.setItem(K+'c',JSON.stringify(cfg))}catch(e){}};const touch=i=>{i.mod=Date.now()};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(items));localStorage.setItem(K+'c',JSON.stringify(cfg));warn(pushWarn)}catch(e){warn('Speichern fehlgeschlagen. Bitte unter „Daten“ eine Sicherung machen.')}mirror()};
+let pushWarn='';const warn=t=>{const e=document.getElementById('err');e.textContent=t;e.hidden=!t};
+const mirror=()=>AT.S.put('kv','items',items.filter(i=>!i.del&&!i.done).map(({title,date,type})=>({title,date,type}))).catch(()=>{});const touch=i=>{i.mod=Date.now()};
 const $=i=>document.getElementById(i);
 const iso=d=>{const z=new Date(d);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
 const today=()=>iso(new Date());
@@ -101,7 +119,8 @@ const isLate=i=>!i.done&&(diff(i.date)<0||(diff(i.date)==0&&effT(i)&&effT(i)<new
 const fmt=d=>{const n=diff(d),s=new Date(d+'T00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
  return s+(n<0?` · ${-n} Tg. überfällig`:n==0?' · heute':n==1?' · morgen':` · in ${n} Tg.`)};
 const groups=[['Überfällig',i=>diff(i.date)<0],['Heute',i=>diff(i.date)==0],['Diese Woche',i=>diff(i.date)>0&&diff(i.date)<=7],['Später',i=>diff(i.date)>7]];
-function render(){drawFilter();
+function render(){draw();hydrate()}
+function draw(){drawFilter();
  $('tabs').innerHTML=[['offen','Offen'],['kal','Kalender'],['frist','Fristen'],['wv','Wiedervorlagen'],['intern','Erinnerungen'],['erl','Erledigt']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-t="${k}">${l}</button>`).join('');
  if(tab=='kal')return renderCal();
  const vis=live().filter(match).filter(i=>tab=='erl'?i.done:!i.done&&(tab=='offen'||i.type==tab)).sort((a,b)=>(a.date+(effT(a)||'99:99')).localeCompare(b.date+(effT(b)||'99:99')));
@@ -124,16 +143,31 @@ function drawBn(){const p=pending().length;$('bn').innerHTML=p?`<div class="bnr"
 function drawFilter(){drawBn();$('fl').innerHTML=`<div class="row"><select id="fz"><option value="">Alle Zuständigkeiten</option><option value="uns">Für uns</option><option value="andere">Andere Stelle</option></select>${cfg.people.length||cfg.teams.length?`<select id="flt">${whoOpts(flt,true)}</select>`:''}</div>`;$('fz').value=zf;if($('flt'))$('flt').value=flt}
 let zf='';document.addEventListener('change',e=>{if(e.target.id=='flt'){flt=e.target.value;render()}if(e.target.id=='fz'){zf=e.target.value;render()}});
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function card(i){const n=diff(i.date),cl=i.done?'':isLate(i)?'late':n==0?'today':'';return `<div class="it ${i.type} ${i.done?'done':''} ${i.pend&&!i.done?'pend':''}"><button class="chk" data-c="${i.id}" aria-label="Erledigt">${i.done?'✓':''}</button><div class="m"><div class="tt">${esc(i.title)}</div><div class="meta"><span class="bd">${({frist:'Frist',intern:'Erinnerung'}[i.type]||'Wiedervorlage')}</span>${i.type=='intern'&&i.zu!='andere'?'':''}<span class="bd ${i.zu=='andere'?'ot':'us'}" ${i.type=='intern'&&i.zu!='andere'?'hidden':''}>${i.zu=='andere'?'Andere Stelle'+(i.zs?': '+esc(i.zs):''):'Für uns'}</span><span class="due ${cl}">${fmtI(i)}</span></div>${i.az?`<div class="s">📁 ${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${(i.ext&&i.ext.length)?`<div class="s">⏳ Verlängert ${i.ext.length}× · ursprünglich ${ddmy(i.ext[0].from)}${i.ext[i.ext.length-1].r?' · '+esc(i.ext[i.ext.length-1].r):''}</div>`:''}${(()=>{const k=live().filter(c=>c.parent==i.id&&!c.done).length;return k?`<div class="s">↪ ${k} offene Wiedervorlage${k>1?'n':''}</div>`:''})()}${(()=>{const p=i.parent&&items.find(x=>x.id==i.parent&&!x.del);return p?`<div class="s">↩ zu Frist: ${esc(p.title)}</div>`:''})()}${i.note?`<div class="s">📝 ${esc(i.note)}</div>`:''}<div class="act">${i.pend&&!i.done?`<button class="ack" data-a="${i.id}">✔ Eingang bestätigen</button>`:''}<button data-e="${i.id}">✎ Bearbeiten</button>${i.done?'':`<button data-s="${i.id}">Schlummern +1 Tag</button>`}${!i.done&&i.type=='frist'?`<button data-x="${i.id}">⏳ Verlängern</button><button data-w="${i.id}">↪ WV</button>`:''}</div></div></div>`}
+function card(i){const n=diff(i.date),cl=i.done?'':isLate(i)?'late':n==0?'today':'';return `<div class="it ${i.type} ${i.done?'done':''} ${i.pend&&!i.done?'pend':''}"><button class="chk" data-c="${i.id}" aria-label="Erledigt">${i.done?'✓':''}</button><div class="m"><div class="tt">${esc(i.title)}</div><div class="meta"><span class="bd">${({frist:'Frist',intern:'Erinnerung'}[i.type]||'Wiedervorlage')}</span>${i.type=='intern'&&i.zu!='andere'?'':''}<span class="bd ${i.zu=='andere'?'ot':'us'}" ${i.type=='intern'&&i.zu!='andere'?'hidden':''}>${i.zu=='andere'?'Andere Stelle'+(i.zs?': '+esc(i.zs):''):'Für uns'}</span><span class="due ${cl}">${fmtI(i)}</span></div>${i.az?`<div class="s">📁 ${esc(i.az)}</div>`:''}${whoLbl(i)?`<div class="s">${esc(whoLbl(i))}</div>`:''}${(i.ext&&i.ext.length)?`<div class="s">⏳ Verlängert ${i.ext.length}× · ursprünglich ${ddmy(i.ext[0].from)}${i.ext[i.ext.length-1].r?' · '+esc(i.ext[i.ext.length-1].r):''}</div>`:''}${(()=>{const k=live().filter(c=>c.parent==i.id&&!c.done).length;return k?`<div class="s">↪ ${k} offene Wiedervorlage${k>1?'n':''}</div>`:''})()}${(()=>{const p=i.parent&&items.find(x=>x.id==i.parent&&!x.del);return p?`<div class="s">↩ zu Frist: ${esc(p.title)}</div>`:''})()}${i.note?`<div class="s">📝 ${esc(i.note)}</div>`:''}${i.photos&&i.photos.length?`<div class="ph">${i.photos.map(f=>`<img data-ph="${esc(f)}" alt="Foto">`).join('')}</div>`:''}<div class="act">${i.pend&&!i.done?`<button class="ack" data-a="${i.id}">✔ Eingang bestätigen</button>`:''}<button data-e="${i.id}">✎ Bearbeiten</button>${i.done?'':`<button data-s="${i.id}">Schlummern +1 Tag</button>`}${!i.done&&i.type=='frist'?`<button data-x="${i.id}">⏳ Verlängern</button><button data-w="${i.id}">↪ WV</button>`:''}</div></div></div>`}
 $('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
 document.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.aa){items.forEach(i=>i.pend=null);save();render();badge()}});
 $('list').onclick=e=>{const t=e.target;if(t.dataset.x){openExt(items.find(x=>x.id==t.dataset.x));return}if(t.dataset.w){newWV(items.find(x=>x.id==t.dataset.w),'');return}if(t.dataset.a){const i=items.find(x=>x.id==t.dataset.a);i.pend=null;save();render();badge();return}if(t.dataset.m){cm.setMonth(cm.getMonth()+ +t.dataset.m);return render()}if(t.dataset.d){csel=t.dataset.d;return render()}
+ if(t.dataset.ph){showPh(t.src);return}
  const c=t.dataset.c,s=t.dataset.s,ed=t.closest('button[data-e]');
- if(c){const i=items.find(x=>x.id==c);i.done=!i.done;i.pend=null;i.doneAt=i.done?Date.now():null;touch(i);if(i.done&&i.rep){const d=new Date(i.date+'T00:00');i.rep=='w'?d.setDate(d.getDate()+7):i.rep=='m'?d.setMonth(d.getMonth()+1):d.setFullYear(d.getFullYear()+1);items.push({...i,id:Date.now()+'',date:iso(d),done:false,doneAt:null,notified:null,mod:Date.now()})}save();render()}
+ if(c){const i=items.find(x=>x.id==c);i.done=!i.done;i.pend=null;i.doneAt=i.done?Date.now():null;touch(i);if(i.done&&i.rep){const d=new Date(i.date+'T00:00');i.rep=='w'?d.setDate(d.getDate()+7):i.rep=='m'?d.setMonth(d.getMonth()+1):d.setFullYear(d.getFullYear()+1);items.push({...i,id:Date.now()+'',date:iso(d),done:false,doneAt:null,notified:null,photos:[],mod:Date.now()})}save();render()}
  else if(s){const i=items.find(x=>x.id==s),d=new Date(i.date+'T00:00');d.setDate(d.getDate()+1);i.date=iso(d);i.notified=null;i.pend=null;touch(i);save();render()}
  else if(ed)open(items.find(x=>x.id==ed.dataset.e))};
-let pp=null;
-function open(i){pp=null;edit=i||null;$('ex').hidden=!(i&&i.type=='frist');$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('tmode').value=i&&i.time?(i.time=='DS'?'DS':'t'):'';$('tv').value=i&&i.time&&i.time!='DS'?i.time:'';$('tv').hidden=$('tmode').value!='t';$('dsh').hidden=$('tmode').value!='DS';$('rem').value=i?i.rem||'std':'std';$('zu').value=i&&i.zu||'uns';$('zs').value=i&&i.zs||'';$('zs').hidden=$('zu').value!='andere';$('who').innerHTML=whoOpts(i?i.who:(flt&&flt!='none'?flt:''));$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
+let pp=null,draft=[],busy=false;const urls=new Map();
+const phUrl=async id=>{if(!urls.has(id)){const b=await AT.S.get('fotos',id);if(!b)return '';urls.set(id,URL.createObjectURL(b))}return urls.get(id)};
+function hydrate(){document.querySelectorAll('img[data-ph]:not([src])').forEach(async m=>{try{const u=await phUrl(m.dataset.ph);u?m.src=u:m.alt='Foto fehlt'}catch(e){m.alt='Foto fehlt'}})}
+function showPh(u){if(!u)return;$('pv').querySelector('img').src=u;$('pv').hidden=false}
+$('pvc').onclick=()=>{$('pv').hidden=true};
+function drawDraft(){$('fv').innerHTML=draft.map((f,k)=>`<span><img data-ph="${esc(f.id)}" alt="Foto"><button type="button" data-rm="${k}" aria-label="Foto entfernen">✕</button></span>`).join('');hydrate()}
+$('fv').onclick=e=>{const t=e.target;if(t.dataset.rm){draft.splice(+t.dataset.rm,1);drawDraft()}else if(t.dataset.ph)showPh(t.src)};
+// Verkleinern spart Platz und entfernt Aufnahmeort und andere Metadaten
+async function shrink(file){const u=URL.createObjectURL(file);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(1,1800/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(m.naturalWidth*k);c.height=Math.round(m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('leer')),'image/jpeg',.75))}finally{URL.revokeObjectURL(u)}}
+$('fo').onchange=async e=>{const fs=[...e.target.files],d=draft;e.target.value='';busy=true;$('fm').textContent='Foto wird verarbeitet …';let bad=0;
+ for(const f of fs){try{const blob=await shrink(f),id=crypto.randomUUID();urls.set(id,URL.createObjectURL(blob));d.push({id,blob})}catch(x){bad++}}
+ busy=false;$('fm').textContent=bad?bad+' Foto(s) konnten nicht gelesen werden.':'';if(d===draft)drawDraft();
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})};
+const used=()=>new Set(live().flatMap(i=>i.photos||[]));
+async function gc(){try{const u=used();for(const k of await AT.S.keys('fotos'))if(!u.has(k)){await AT.S.del('fotos',k);if(urls.has(k)){URL.revokeObjectURL(urls.get(k));urls.delete(k)}}}catch(e){}}
+function open(i){pp=null;draft=(i&&i.photos||[]).map(id=>({id}));$('fm').textContent='';drawDraft();edit=i||null;$('ex').hidden=!(i&&i.type=='frist');$('dt').textContent=i?'Bearbeiten':'Neuer Eintrag';$('typ').value=i?i.type:'frist';$('ti').value=i?i.title:'';$('az').value=i?i.az:'';$('da').value=i?i.date:(csel||today());$('tmode').value=i&&i.time?(i.time=='DS'?'DS':'t'):'';$('tv').value=i&&i.time&&i.time!='DS'?i.time:'';$('tv').hidden=$('tmode').value!='t';$('dsh').hidden=$('tmode').value!='DS';$('rem').value=i?i.rem||'std':'std';$('zu').value=i&&i.zu||'uns';$('zs').value=i&&i.zs||'';$('zs').hidden=$('zu').value!='andere';$('who').innerHTML=whoOpts(i?i.who:(flt&&flt!='none'?flt:''));$('rep').value=i?i.rep||'':'';$('no').value=i?i.note:'';$('cx').textContent=i?'Löschen':'Abbrechen';$('dlg').showModal()}
 $('fab').onclick=()=>open();
 const ddmy=d=>d.split('-').reverse().join('.');
 function newWV(p,date,title,note){open();pp=p.id;$('typ').value='wv';$('ti').value=title||'WV: '+p.title;$('az').value=p.az||'';$('zu').value=p.zu||'uns';$('zs').value=p.zs||'';$('zs').hidden=$('zu').value!='andere';$('who').innerHTML=whoOpts(p.who||'');$('no').value=note||'';if(date)$('da').value=date;$('tmode').value='';$('tv').hidden=true;$('dsh').hidden=true;$('dt').textContent='Neue Wiedervorlage zu Frist'}
@@ -147,14 +181,16 @@ $('xok').onclick=()=>{const p=items.find(x=>x.id==$('xd').dataset.id),to=$('xdt'
  save();$('xd').close();$('dlg').close();render()};
 $('exb').onclick=()=>{const p=edit;$('dlg').close();openExt(p)};
 $('wvb').onclick=()=>{const p=edit;$('dlg').close();newWV(p,'')};
-$('cx').onclick=()=>{if(edit&&confirm('Eintrag löschen?'))edit.del=true,touch(edit),save(),render();$('dlg').close()};
+$('cx').onclick=()=>{if(edit&&confirm('Eintrag löschen?'))edit.del=true,touch(edit),save(),render(),gc();$('dlg').close()};
 $('zu').onchange=()=>{$('zs').hidden=$('zu').value!='andere'};
 $('tmode').onchange=()=>{$('dsh').hidden=$('tmode').value!='DS';$('tv').hidden=$('tmode').value!='t';if(!$('tv').hidden&&!$('tv').value)$('tv').value='12:00'};
-$('f').onsubmit=e=>{e.preventDefault();const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,time:$('tmode').value=='DS'?'DS':$('tmode').value=='t'?($('tv').value||''):'',rem:$('rem').value,who:$('who').value,zu:$('zu').value,zs:$('zu').value=='andere'?$('zs').value.trim():'',rep:$('rep').value,note:$('no').value.trim()};
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
+ try{for(const f of draft)if(f.blob){await AT.S.put('fotos',f.id,f.blob);delete f.blob}}catch(x){$('fm').textContent='Foto konnte nicht gespeichert werden. Der Eintrag ist noch nicht gespeichert.';busy=false;return}
+ busy=false;const v={type:$('typ').value,title:$('ti').value.trim(),az:$('az').value.trim(),date:$('da').value,time:$('tmode').value=='DS'?'DS':$('tmode').value=='t'?($('tv').value||''):'',rem:$('rem').value,who:$('who').value,zu:$('zu').value,zs:$('zu').value=='andere'?$('zs').value.trim():'',rep:$('rep').value,note:$('no').value.trim(),photos:draft.map(f=>f.id)};
  if(edit){Object.assign(edit,v,{notified:null,pend:null});touch(edit)}else items.push({id:Date.now()+'',done:false,created:Date.now(),parent:pp||undefined,mod:Date.now(),...v});
- save();render();$('dlg').close()};
+ save();render();$('dlg').close();gc()};
 $('dat').onclick=()=>{$('vinfo').textContent='Version '+VERSION+' vom '+VDATE;$('tm').value=cfg.time;$('ds').value=cfg.ds;$('nag').value=cfg.nag;$('msg').textContent='';$('dd').showModal()};function drawP(){$('pl').innerHTML=cfg.people.map((p,k)=>`<div class="row" style="align-items:center;margin:4px 0"><span>👤 ${esc(p)}</span><button class="sec" data-dp="${k}" style="flex:none">✕</button></div>`).join('')||'<p class="s">Noch keine Personen.</p>';
- $('tl').innerHTML=cfg.teams.map(t=>`<div style="background:#0f172a;border-radius:10px;padding:8px;margin:6px 0"><div class="row" style="align-items:center"><b>👥 ${esc(t.name)}</b><button class="sec" data-dt="${t.id}" style="flex:none">✕</button></div>${cfg.people.map(p=>`<label class="s" style="display:inline-block;margin:4px 10px 0 0"><input type="checkbox" style="width:auto;margin:0 4px 0 0" data-tm="${t.id}" value="${esc(p)}" ${t.members.includes(p)?'checked':''}>${esc(p)}</label>`).join('')||'<span class="s">Erst Personen anlegen.</span>'}</div>`).join('')||'<p class="s">Noch keine Teams.</p>'}
+ $('tl').innerHTML=cfg.teams.map(t=>`<div style="background:var(--in);border-radius:10px;padding:8px;margin:6px 0"><div class="row" style="align-items:center"><b>👥 ${esc(t.name)}</b><button class="sec" data-dt="${t.id}" style="flex:none">✕</button></div>${cfg.people.map(p=>`<label class="s" style="display:inline-block;margin:4px 10px 0 0"><input type="checkbox" style="width:auto;margin:0 4px 0 0" data-tm="${t.id}" value="${esc(p)}" ${t.members.includes(p)?'checked':''}>${esc(p)}</label>`).join('')||'<span class="s">Erst Personen anlegen.</span>'}</div>`).join('')||'<p class="s">Noch keine Teams.</p>'}
 $('pbtn').onclick=()=>{drawP();$('dd').close();$('pd').showModal()};$('pc').onclick=()=>{$('pd').close();render()};
 $('pa').onclick=()=>{const n=$('pn').value.trim();if(n&&!cfg.people.includes(n)){cfg.people.push(n);save()}$('pn').value='';drawP()};
 $('ta').onclick=()=>{const n=$('tn').value.trim();if(n){cfg.teams.push({id:Date.now()+'',name:n,members:[]});save()}$('tn').value='';drawP()};
@@ -168,11 +204,13 @@ $('tm').onchange=()=>{cfg.time=$('tm').value||'08:00';save()};
 async function giveFile(name,type,text){const f=new File([text],name,{type});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'Geteilt.'}}catch(e){if(e.name=='AbortError')return ''}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();return 'Datei erzeugt.'}
-$('exp').onclick=async()=>{$('msg').textContent=await giveFile('fristen-sicherung.json','application/json',JSON.stringify({v:1,items,cfg}))};
-$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),by=Object.fromEntries(items.map(i=>[i.id,i]));let n=0;
- (d.items||[]).forEach(r=>{const l=by[r.id];if(!l){items.push(r);n++}else if((r.mod||0)>(l.mod||0)){Object.assign(l,r);n++}});((d.cfg&&d.cfg.people)||[]).forEach(p=>{if(!cfg.people.includes(p))cfg.people.push(p)});((d.cfg&&d.cfg.teams)||[]).forEach(t=>{const l=team(t.id);if(!l)cfg.teams.push(t);else t.members.forEach(m=>{if(!l.members.includes(m))l.members.push(m)})});save();render();$('msg').textContent=n+' Einträge übernommen/aktualisiert.'}catch(x){$('msg').textContent='Datei nicht lesbar.'}e.target.value=''};
+const toData=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+const fromData=s=>{const b=atob(s.split(',')[1]),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);return new Blob([a],{type:'image/jpeg'})};
+$('exp').onclick=async()=>{try{const fotos={};for(const id of used()){const b=await AT.S.get('fotos',id);if(b)fotos[id]=await toData(b)}$('msg').textContent=await giveFile('fristen-sicherung.json','application/json',JSON.stringify({v:2,items,cfg,fotos}))}catch(e){$('msg').textContent='Sicherung fehlgeschlagen.'}};
+$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const [k,v] of Object.entries(d.fotos||{}))await AT.S.put('fotos',k,fromData(v));const by=Object.fromEntries(items.map(i=>[i.id,i]));let n=0;
+ (d.items||[]).forEach(r=>{const l=by[r.id];if(!l){items.push(r);n++}else if((r.mod||0)>(l.mod||0)){Object.assign(l,r);n++}});((d.cfg&&d.cfg.people)||[]).forEach(p=>{if(!cfg.people.includes(p))cfg.people.push(p)});((d.cfg&&d.cfg.teams)||[]).forEach(t=>{const l=team(t.id);if(!l)cfg.teams.push(t);else t.members.forEach(m=>{if(!l.members.includes(m))l.members.push(m)})});save();render();gc();$('msg').textContent=n+' Einträge übernommen/aktualisiert.'}catch(x){$('msg').textContent='Datei nicht lesbar.'}e.target.value=''};
 const tTrg=(n,t,h,m)=>{const [th,tm]=t.split(':').map(Number);const st=th*60+tm;let off=n>0?-(n*1440+(st-(h*60+m))):-Math.min(60,st);return (off<0?'-':'')+'PT'+Math.abs(off)+'M'};
-const nextWD=d=>{const w=new Date(d+'T00:00').getDay();return w==5?3:w==6?2:1};
+const nextWD=AT.tageBisArbeitstag;
 const folgeTrg=(i,h,m)=>{const [th,tm]=effT(i).split(':').map(Number);return 'PT'+(nextWD(i.date)*1440+h*60+m-(th*60+tm))+'M'};
 const nagL=()=>cfg.nag>0?['REPEAT:3','DURATION:PT'+cfg.nag+'M']:[];
 const trg=(n,h,m)=>{const t=h*60+m-n*1440;return (t<0?'-':'')+'PT'+Math.abs(t)+'M'};const ical=d=>d.replace(/-/g,'');const ie=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
@@ -193,13 +231,30 @@ function check(){const can='Notification' in window&&Notification.permission=='g
  const nowt=new Date().toTimeString().slice(0,5),hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
  live().forEach(i=>{if(i.done)return;const n=diff(i.date),key=today()+':'+n,days=remDays(i),et=effT(i);
   let gate=cfg.time;if(n==0&&et){const [a,b]=et.split(':').map(Number);const e=a*60+b-60;if(e>=0&&hm(e)<gate)gate=hm(e)}if(nowt<gate)return;
-  const wk=new Date().getDay(),due=n<0?(days.length>0&&wk>0&&wk<6):days.includes(n);
+  const due=n<0?(days.length>0&&AT.istArbeitstag(today())):days.includes(n);
   if(due&&i.notified!=key){i.notified=key;i.pend=key;i.lastN=Date.now();ch=true;can&&notify((n<0?'ÜBERFÄLLIG: ':n==0?'Heute'+(et?' '+et+' Uhr':'')+': ':`In ${n} Tg.: `)+i.title,(({frist:'Frist',intern:'Erinnerung'}[i.type]||'Wiedervorlage'))+(i.az?' · '+i.az:''),i.id)}
-  else if(i.pend&&can&&cfg.nag>0&&Date.now()-(i.lastN||0)>=cfg.nag*60000){i.lastN=Date.now();notify('Bitte bestätigen: '+i.title,'Eingang noch nicht bestätigt (Arbeitstool öffnen → Eingang bestätigen)',i.id)}});save();badge();if(ch)render()}
+  else if(i.pend&&can&&cfg.nag>0&&Date.now()-(i.lastN||0)>=cfg.nag*60000){i.lastN=Date.now();notify('Bitte bestätigen: '+i.title,'Eingang noch nicht bestätigt (Arbeitstool öffnen → Eingang bestätigen)',i.id)}});if(can&&!pushCfg()&&nowt>=cfg.time&&cfg.daily!=today()&&AT.istArbeitstag(today())){cfg.daily=today();const m=AT.uebersicht(items,today());notify(m.title,m.body,'tag')}save();badge();if(ch)render()}
+const pushCfg=()=>{try{return JSON.parse(localStorage.getItem(K+'push'))}catch(e){return null}};
+$('tbtn').onclick=()=>{$('dd').close();$('tmsg').textContent=pushCfg()?'Auf diesem Gerät wurde schon ein Code erzeugt. Erneut antippen kopiert ihn.':'';$('tcode').hidden=true;$('td').showModal()};
+$('tc').onclick=()=>$('td').close();
+async function allow(){if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('Hier nicht möglich. Auf dem iPhone das Arbeitstool vom Home-Bildschirm öffnen.');if(await Notification.requestPermission()!='granted')throw new Error('Mitteilungen sind nicht erlaubt. iPhone-Einstellungen → Mitteilungen → Arbeitstool.');return navigator.serviceWorker.ready}
+$('tv1').onclick=async()=>{try{await allow();const m=AT.uebersicht(items,today());await notify(m.title,m.body,'tag')}catch(e){$('tmsg').textContent=e.message}};
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+$('t1').onclick=async()=>{try{const reg=await allow();let c=pushCfg(),sub=await reg.pushManager.getSubscription();
+  if(!c||!sub||sub.endpoint!=c.endpoint){if(sub)await sub.unsubscribe();
+   const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),raw=await crypto.subtle.exportKey('raw',kp.publicKey);
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(raw)});
+   const {kty,crv,x,y,d}=await crypto.subtle.exportKey('jwk',kp.privateKey);c={endpoint:sub.endpoint,pub:b64u(raw),key:{kty,crv,x,y,d}};localStorage.setItem(K+'push',JSON.stringify(c));warn(pushWarn='')}
+  $('tcode').value=JSON.stringify(c);$('tcode').hidden=false;
+  try{await navigator.clipboard.writeText($('tcode').value);$('tmsg').textContent='Code kopiert. Weiter mit Schritt 2.'}catch(e){$('tcode').select();$('tmsg').textContent='Code bitte oben markieren und kopieren, dann Schritt 2.'}
+ }catch(e){$('tmsg').textContent=e.message||'Einrichtung fehlgeschlagen.'}};
+$('tics').onclick=async()=>{let d=today();if(!AT.istArbeitstag(d)||new Date().toTimeString().slice(0,5)>=cfg.time){const z=new Date(d+'T12:00');z.setDate(z.getDate()+nextWD(d));d=iso(z)}
+ $('tmsg').textContent=await giveFile('arbeitstool-taeglich.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fristen//DE','BEGIN:VEVENT','UID:taeglich@fristen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+ical(d)+'T'+cfg.time.replace(':','')+'00','DURATION:PT5M','RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR','TRANSP:TRANSPARENT','SUMMARY:Arbeitstool öffnen: offene Fristen prüfen','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Arbeitstool','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'))};
+async function pushOk(){const c=pushCfg();if(!c||!('serviceWorker' in navigator))return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(!s||s.endpoint!=c.endpoint)warn(pushWarn='Tägliche Meldung ist nicht mehr aktiv. Unter „Daten“ → „Tägliche Meldung“ neu einrichten.')}catch(e){}}
 $('bell').onclick=async()=>{if(!('Notification' in window))return alert('Nicht unterstützt. Auf dem iPhone zuerst „Zum Home-Bildschirm“.');
  const p=await Notification.requestPermission();$('bell').textContent=p=='granted'?'🔔 An':'🔕 Aus';check()};
 if('Notification' in window&&Notification.permission=='granted')$('bell').textContent='🔔 An';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();check()}});
-setInterval(check,6e4);render();check();
+setInterval(check,6e4);render();check();gc();pushOk();
 </script></body></html>

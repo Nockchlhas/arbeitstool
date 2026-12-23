@@ -1,0 +1,18 @@
+name: Tagesmeldung
+on:
+  schedule:
+    - cron: '17 5 * * 1-5' # 7:17 Uhr Sommerzeit
+    - cron: '17 6 * * 1-5' # 7:17 Uhr Winterzeit
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wecken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/wecken.js
+        env:
+          PUSH_CONFIG: ${{ secrets.PUSH_CONFIG }}
+          PLAN: ${{ github.event.schedule }}
