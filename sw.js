@@ -1,5 +1,5 @@
 importScripts('gemeinsam.js');
-const C='arbeitstool-v2.1.0',F=['./','./index.html','./gemeinsam.js','./manifest.json','./icon.svg'];
+const C='arbeitstool-v2.2.0',F=['./','./index.html','./gemeinsam.js','./manifest.json','./icon.svg'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!=C).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
